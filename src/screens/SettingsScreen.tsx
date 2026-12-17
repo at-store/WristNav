@@ -61,7 +61,8 @@ export function SettingsScreen({ colors, darkMode, simulation, setSimulation, ke
     void Linking.openURL(url).catch(() => setMessage('Không mở được liên kết.'));
   }
 
-  const version = Constants.expoConfig?.version ?? '0.3.3';
+  const releaseVersion = Constants.expoConfig?.extra?.releaseVersion;
+  const version = typeof releaseVersion === 'string' ? releaseVersion : Constants.expoConfig?.version ?? '0.3.4';
   const themeIcon = appearance === 'system' ? Monitor : darkMode ? Moon : Sun;
 
   return (

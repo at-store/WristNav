@@ -78,12 +78,12 @@ export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, de
         legalLabelInsets={{ bottom: sheetHeight + 5, top: 0, left: 6, right: 0 }}
         compassOffset={{ x: -10, y: overlayHeight + 4 }}
         showsMyLocationButton={false}
-        onRegionChangeComplete={() => {
+        onRegionChangeComplete={active ? () => {
           const read = ++cameraRead.current;
           void map.current?.getCamera().then(({ heading }) => {
             if (read === cameraRead.current && Number.isFinite(heading)) setMapBearing(heading);
           }).catch(() => undefined);
-        }}
+        } : undefined}
         onPanDrag={onPan}
         onLongPress={onPin ? (event) => onPin(event.nativeEvent.coordinate) : undefined}
       >

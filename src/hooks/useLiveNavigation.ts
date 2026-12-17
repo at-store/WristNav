@@ -10,7 +10,7 @@ import { navigationMessage } from '../ui/navigationMessage';
 import type { useNotificationTest } from './useNotificationTest';
 
 export function useLiveNavigation(
-  active: boolean,
+  foregroundAvailable: boolean,
   fix: LocationFix | undefined,
   simulation: Simulation,
   send: ReturnType<typeof useNotificationTest>['sendNavigation'],
@@ -41,10 +41,10 @@ export function useLiveNavigation(
 
   useEffect(() => () => engine.end(), [engine]);
   useEffect(() => {
-    if (active) return () => engine.pause();
-  }, [active, engine]);
+    if (!foregroundAvailable) engine.pause();
+  }, [foregroundAvailable, engine]);
 
-  const receiving = active && ['navigating', 'rerouting', 'error'].includes(state.status);
+  const receiving = foregroundAvailable && ['navigating', 'rerouting', 'error'].includes(state.status);
   useEffect(() => {
     if (!receiving || simulated) return;
     if (!fix) {

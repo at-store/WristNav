@@ -1,5 +1,11 @@
 # Lịch sử thay đổi
 
+## 0.3.4.1
+
+- Giữ phiên dẫn đường và hàng đợi thông báo khi chuyển tab hoặc đổi giao diện. Camera và tìm kiếm chỉ hoạt động khi tab Bản đồ hiển thị.
+- Tách trạng thái ứng dụng khỏi trạng thái tab. Expo Go vẫn tạm dừng khi xuống nền. Phiên GPS nền trên iOS độc lập vẫn dùng tác vụ riêng đã được cấp quyền vị trí.
+- Phiên đã tạm dừng cần người dùng bấm Tiếp tục. Tăng iOS build number lên 6.
+
 ## 0.3.4
 
 - Làm nổi bật vị trí GPS, hiện mũi tên khi có đủ tốc độ và hướng đáng tin cậy. Đổi ghim điểm đến sang màu đỏ với callout tên và địa chỉ, dùng ghim cam cho điểm trung gian.

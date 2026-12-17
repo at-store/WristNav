@@ -26,6 +26,7 @@ import type { Simulation } from '../services/gpsSimulator';
 import { maxFixAgeMs, type NotificationMode } from '../services/navigation';
 import { endpointWarningMeters, type RoutePreview } from '../services/routePlanning';
 import { backgroundSession, canUseBackgroundLocation } from '../services/backgroundLocation';
+import { navigationActivity } from '../services/navigationActivity';
 import MapView from 'react-native-maps';
 import { detailRegion, framePoints, mapInsets } from '../ui/map/camera';
 import { radius, spacing, type, type Palette } from '../ui/theme';
@@ -45,9 +46,10 @@ function KeepScreenAwake() {
   return null;
 }
 
-export function MapScreen({ active, colors, darkMode, notifications, simulation, keepAwake, notificationMode,
+export function MapScreen({ appState, mapVisible, colors, darkMode, notifications, simulation, keepAwake, notificationMode,
   geoapifyKey, biasAllowed, preferBackground }: {
-  active: boolean;
+  appState: string | null;
+  mapVisible: boolean;
   colors: Palette;
   darkMode: boolean;
   notifications: ReturnType<typeof useNotificationTest>;
@@ -61,13 +63,17 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
   const [liveSession, setLiveSession] = useState(false);
   const [startingBackground, setStartingBackground] = useState<RoutePreview>();
   const background = useSyncExternalStore(backgroundSession.subscribe, backgroundSession.snapshot);
-  const location = useForegroundLocation(active && (!canUseBackgroundLocation || background.ready) &&
-    !background.ownsLocation && !startingBackground && !(simulation.enabled && liveSession), liveSession);
-  const planner = useRoutePlanner(active);
+  const { mapActive, foregroundAvailable, watchForeground } = navigationActivity({
+    appState, mapVisible, foregroundSession: liveSession, simulated: simulation.enabled,
+    backgroundReady: !canUseBackgroundLocation || background.ready,
+    backgroundOwnsLocation: background.ownsLocation, startingBackground: Boolean(startingBackground),
+  });
+  const location = useForegroundLocation(watchForeground, liveSession);
+  const planner = useRoutePlanner(mapActive);
   const [showSteps, setShowSteps] = useState(false);
   const [pickingVia, setPickingVia] = useState(false);
   const fix = location.state.status === 'ready' ? location.state.fix : undefined;
-  const foreground = useLiveNavigation(active && !background.ownsLocation, fix, simulation, notifications.sendNavigation, setLiveSession, notificationMode);
+  const foreground = useLiveNavigation(foregroundAvailable, fix, simulation, notifications.sendNavigation, setLiveSession, notificationMode);
   const live = background.ownsLocation ? { state: background.state, pause: backgroundSession.pause,
     resume: backgroundSession.resume, end: backgroundSession.end } : foreground;
   const navigating = live.state.status !== 'idle';
@@ -76,7 +82,7 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
   const [now, setClock] = useState(Date.now);
   const currentFix = freshMapFix(mapFix, now);
   const readings = navigationReadouts(live.state, currentFix ? mapFix : undefined, now);
-  const search = useAddressSearch(active, biasAllowed ? fix?.coordinate : undefined, geoapifyKey);
+  const search = useAddressSearch(mapActive, biasAllowed ? fix?.coordinate : undefined, geoapifyKey);
   const map = useRef<MapView>(null);
   const [mapHeight, setMapHeight] = useState(400);
   const [overlayHeight, setOverlayHeight] = useState(70);
@@ -106,16 +112,17 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
   }), [restoredTarget]);
 
   useEffect(() => {
-    if (canUseBackgroundLocation && active) void backgroundSession.checkPermission();
-  }, [active]);
+    if (canUseBackgroundLocation && appState === 'active') void backgroundSession.checkPermission();
+  }, [appState]);
 
   useEffect(() => {
+    if (!mapActive) return;
     const syncClock = () => setClock(Date.now());
     const refresh = setTimeout(syncClock, 0);
     const expiry = mapFix && Number.isFinite(mapFix.timestamp)
       ? setTimeout(syncClock, Math.max(0, mapFix.timestamp + maxFixAgeMs - Date.now()) + 5) : undefined;
     return () => { clearTimeout(refresh); clearTimeout(expiry); };
-  }, [mapFix, active]);
+  }, [mapFix, mapActive]);
 
   useEffect(() => {
     if (startingBackground) {
@@ -124,17 +131,18 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
   }, [startingBackground, notificationMode]);
 
   useEffect(() => {
-    if (active && follow && tracking && mapFix) {
+    if (mapActive && follow && tracking && mapFix) {
       const center = detailRegion(mapFix.coordinate, mapHeight, overlayHeight, visibleSheet);
       map.current?.animateCamera({ center }, { duration: reduced ? 0 : 350 });
     }
-  }, [active, follow, tracking, mapFix, mapHeight, overlayHeight, visibleSheet, reduced]);
+  }, [mapActive, follow, tracking, mapFix, mapHeight, overlayHeight, visibleSheet, reduced]);
 
   useEffect(() => {
+    if (!mapActive) return;
     const show = Keyboard.addListener('keyboardWillShow', ({ endCoordinates }) => setKeyboardHeight(endCoordinates.height));
     const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboardHeight(0));
-    return () => { show.remove(); hide.remove(); };
-  }, []);
+    return () => { show.remove(); hide.remove(); setKeyboardHeight(0); };
+  }, [mapActive]);
 
   function choose(destination: Destination) {
     if (!isCoordinate(destination.coordinate)) return;
@@ -247,8 +255,8 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
     <View style={styles.screen} onLayout={({ nativeEvent }) => {
       if (nativeEvent.layout.height > 0) setMapHeight(nativeEvent.layout.height);
     }}>
-      {active && keepAwake && ['navigating', 'rerouting', 'error'].includes(live.state.status) && <KeepScreenAwake />}
-      <MapCanvas active={active} colors={colors} darkMode={darkMode} fix={mapFix} freshFix={currentFix}
+      {appState === 'active' && keepAwake && ['navigating', 'rerouting', 'error'].includes(live.state.status) && <KeepScreenAwake />}
+      <MapCanvas active={mapActive} colors={colors} darkMode={darkMode} fix={mapFix} freshFix={currentFix}
         bearing={currentFix ? movementBearing(mapFix, now) : undefined}
         mapRef={map} destination={planner.destination ?? restoredDestination} route={route} onPin={navigating ? undefined : pin}
         routes={navigating ? undefined : planner.state.routes} via={navigating ? route?.via : planner.state.via}

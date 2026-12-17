@@ -1,10 +1,16 @@
-# WristNav v0.3.4
+# WristNav v0.3.4.1
+
+Hotfix này giữ phiên dẫn đường, GPS hoặc mô phỏng, ETA và thông báo khi chuyển giữa **Bản đồ**, **Đồng hồ** và **Cài đặt**, kể cả lúc đổi giao diện. Trong Expo Go, khi ứng dụng xuống nền, phiên tiền cảnh tạm dừng và cần bấm **Tiếp tục** sau khi quay lại. Bản iOS độc lập tiếp tục dẫn đường nền nếu phiên đã bật GPS nền và được cấp quyền **Luôn luôn**.
+
+Để kiểm tra hotfix, bắt đầu một tuyến, ghi lại thời gian còn lại, rồi mở **Cài đặt** và đổi lần lượt **Sáng**, **Tối**, **Hệ thống**. Chuyển qua **Đồng hồ** và trở lại **Bản đồ**. Xác nhận tuyến đã chọn vẫn còn, tiến độ tiếp tục cập nhật và chỉ dẫn không gửi lại từ đầu. Thử cả GPS thật và mô phỏng. Lặp lại sau khi bấm **Tạm dừng** để xác nhận cần thao tác **Tiếp tục**. Sau đó đưa Expo Go xuống nền và kiểm tra hành vi tạm dừng.
+
+Màn hình **Cài đặt** hiển thị `0.3.4.1`. Metadata iOS dùng phiên bản `0.3.4` và build `6`. [Định dạng phiên bản iOS](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring)
 
 Trên bản đồ, vòng xanh đánh dấu vị trí GPS. Mũi tên chỉ xuất hiện khi mẫu GPS còn mới, đủ chính xác và cho thấy người dùng đang di chuyển với hướng hợp lệ. Khi đứng yên, marker là chấm xanh. Nếu vị trí cuối vẫn còn khi tín hiệu yếu, marker mờ đi. Ghim đỏ mở tên và địa chỉ khi chạm. Ghim cam đánh dấu điểm trung gian.
 
 Bảng dẫn đường giữ quãng đường, thời gian còn lại dự kiến và tốc độ ngay cả ở mức thu gọn. Có giờ đến dự kiến khi engine có dự báo đáng tin cậy. Khi tạm dừng, bảng ghi rõ quãng đường và thời gian là số liệu lúc tạm dừng. Tốc độ để trống bằng dấu gạch ngang cho đến khi có mẫu GPS mới sau khi tiếp tục. GPS đứng yên hiển thị `0 km/h`.
 
-V0.3.3 đã được người dùng kiểm thử thành công trên iPhone. Với V0.3.4 (iOS build `5`), thử lại Sáng, Tối và Hệ thống. Chạm ghim đỏ để mở callout, xoay và thu phóng bản đồ, kéo bảng ở cả ba mức, rồi kiểm tra nút định vị và attribution. Thử GPS đứng yên, GPS đang di chuyển, mô phỏng 12/36/60 km/h, tín hiệu nhiễu hoặc mất tín hiệu và tạm dừng/tiếp tục. Kiểm tra lại trên bản IPA đã ký sau khi có bản build đầu tiên.
+V0.3.3 và V0.3.4 đã được người dùng kiểm thử trên iPhone. Với hotfix, chạm ghim đỏ để mở callout, xoay và thu phóng bản đồ, kéo bảng ở cả ba mức, rồi kiểm tra nút định vị và attribution. Thử GPS đứng yên, GPS đang di chuyển, mô phỏng 12/36/60 km/h, tín hiệu nhiễu hoặc mất tín hiệu và tạm dừng/tiếp tục. Kiểm tra lại trên bản IPA đã ký sau khi có bản build đầu tiên.
 
 WristNav mở ở chế độ **Tối** khi cài mới. Trong **Cài đặt → Giao diện**, chọn **Tối**, **Sáng** hoặc **Hệ thống**. Lựa chọn lưu trên iPhone và áp dụng ngay trong phiên dẫn đường.
 
@@ -51,7 +57,7 @@ V0.3.0 dẫn đường khi iPhone đang mở WristNav ở tab Bản đồ. Engin
 3. Để thử tại nhà, bật **Mô phỏng GPS** trong Cài đặt rồi quay lại tuyến đã tính. Chọn tốc độ và bấm bắt đầu. Chế độ mô phỏng dùng tuyến đã chọn, bỏ qua GPS thật trong phiên mô phỏng và tính lại tuyến bằng provider cục bộ. Đổi chế độ sang lệch tuyến, GPS nhiễu hoặc mất GPS trong Cài đặt, rồi quay lại Bản đồ và bấm **Tiếp tục**. Chọn lại **Dọc tuyến** sau khi thử lệch tuyến. Thông báo mô phỏng có tiền tố **MÔ PHỎNG**.
 4. Kiểm tra nhật ký cho sự kiện bắt đầu, tới gần ngã rẽ, tính lại và tới đích. Trạng thái trong nhật ký xác nhận kết quả từ iOS. Quan sát riêng Redmi Watch 5 Active để xác nhận chuyển tiếp. Thử khóa máy rồi mở lại, dùng **Tiếp tục** để khôi phục dẫn đường. Có thể bật **Giữ màn hình sáng** trong Cài đặt.
 
-Expo Go hỗ trợ dẫn đường tiền cảnh cho V0.3.0. Phiên sẽ tạm dừng khi rời tab Bản đồ hoặc đưa ứng dụng ra nền. Ước tính tiến độ và phân biệt đường song song cần được thử ngoài đường trên thiết bị thật. [Tài liệu Expo Location](https://docs.expo.dev/versions/v58.0.0/sdk/location/)
+Expo Go hỗ trợ dẫn đường tiền cảnh. Kể từ V0.3.4.1, chuyển tab trong WristNav vẫn giữ phiên và chỉ khi đưa Expo Go xuống nền thì phiên mới tự tạm dừng. Ước tính tiến độ và phân biệt đường song song cần được thử ngoài đường trên thiết bị thật. [Tài liệu Expo Location](https://docs.expo.dev/versions/v58.0.0/sdk/location/)
 
 ### Phiên GPS nền trên iOS
 

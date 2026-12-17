@@ -6,17 +6,18 @@
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.hoangpixel.wristnav",
-      "buildNumber": "5"
+      "buildNumber": "6"
     },
     "platforms": [
       "ios"
     ],
     "userInterfaceStyle": "automatic",
+    "extra": { "releaseVersion": "0.3.4.1" },
     "plugins": [
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "WristNav cần vị trí khi bạn mở bản đồ để hiển thị GPS và tính lộ trình từ vị trí của bạn.",
+          "locationWhenInUsePermission": "WristNav cần vị trí khi bạn dùng ứng dụng để hiển thị GPS, tính lộ trình và dẫn đường.",
           "locationAlwaysAndWhenInUsePermission": "WristNav cần quyền vị trí Luôn luôn để tiếp tục chỉ đường trong phiên bạn đã bật GPS nền, kể cả khi khóa iPhone.",
           "isIosBackgroundLocationEnabled": true
         }

@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AppState, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { AppState, Keyboard, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { Map, Settings2, Watch } from './ui/icons';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
@@ -21,18 +21,18 @@ const tabs = [
   { id: 'settings', label: 'Cài đặt', icon: Settings2 },
 ] as const;
 
-function subscribeForeground(onChange: () => void) {
+function subscribeAppState(onChange: () => void) {
   const subscription = AppState.addEventListener('change', onChange);
   return () => subscription.remove();
 }
 
-function readForeground() {
-  return AppState.currentState === 'active';
+function readAppState() {
+  return AppState.currentState ?? null;
 }
 
 function WristNav() {
   const [tab, setTab] = useState<(typeof tabs)[number]['id']>('map');
-  const foreground = useSyncExternalStore(subscribeForeground, readForeground);
+  const appState = useSyncExternalStore(subscribeAppState, readAppState);
   const appearance = useAppearance();
   const darkMode = appearance.theme === 'dark';
   const colors = darkMode ? palettes.dark : palettes.light;
@@ -61,7 +61,7 @@ function WristNav() {
       <StatusBar barStyle={darkMode ? 'light-content' : 'dark-content'} />
       <View accessibilityElementsHidden={tab !== 'map'} pointerEvents={tab === 'map' ? 'auto' : 'none'}
         style={tab === 'map' ? styles.screen : styles.covered}>
-        <MapScreen active={foreground && tab === 'map'} colors={colors} darkMode={darkMode} notifications={notifications}
+        <MapScreen appState={appState} mapVisible={tab === 'map'} colors={colors} darkMode={darkMode} notifications={notifications}
           simulation={simulation} keepAwake={keepAwake} notificationMode={notificationMode} geoapifyKey={geoapifyKey}
           biasAllowed={biasAllowed} preferBackground={preferBackground} />
       </View>
@@ -88,7 +88,10 @@ function WristNav() {
               accessibilityRole="tab"
               accessibilityLabel={label}
               accessibilityState={{ selected }}
-              onPress={() => setTab(id)}
+              onPress={() => {
+                if (tab === 'map' && id !== 'map') Keyboard.dismiss();
+                setTab(id);
+              }}
               style={styles.tab}
             >
               <View style={[styles.indicator, selected && { backgroundColor: colors.accentSoft }]}>
