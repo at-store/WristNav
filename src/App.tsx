@@ -7,6 +7,7 @@ import { MapScreen } from './screens/MapScreen';
 import { NotificationTestScreen } from './screens/NotificationTestScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { palettes } from './ui/theme';
+import { defaultSimulation } from './services/gpsSimulator';
 
 const tabs = [
   { id: 'map', label: 'Bản đồ', icon: '⌖' },
@@ -29,6 +30,8 @@ function WristNav() {
   const darkMode = useColorScheme() === 'dark';
   const colors = darkMode ? palettes.dark : palettes.light;
   const notifications = useNotificationTest();
+  const [simulation, setSimulation] = useState(defaultSimulation);
+  const [keepAwake, setKeepAwake] = useState(false);
 
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -37,12 +40,14 @@ function WristNav() {
         <View style={[styles.header, { backgroundColor: colors.hero }]}>
           <Text accessibilityRole="header" style={[styles.brand, { color: colors.onHero }]}>WristNav</Text>
         </View>
-        <MapScreen active={foreground && tab === 'map'} colors={colors} darkMode={darkMode} notifications={notifications} />
+        <MapScreen active={foreground && tab === 'map'} colors={colors} darkMode={darkMode} notifications={notifications}
+          simulation={simulation} keepAwake={keepAwake} />
       </View>
       <View style={tab === 'watch' ? styles.screen : styles.hidden}>
         <NotificationTestScreen notifications={notifications} />
       </View>
-      {tab === 'settings' && <View style={styles.screen}><SettingsScreen colors={colors} /></View>}
+      {tab === 'settings' && <View style={styles.screen}><SettingsScreen colors={colors} simulation={simulation}
+        setSimulation={setSimulation} keepAwake={keepAwake} setKeepAwake={setKeepAwake} /></View>}
       <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         {tabs.map(({ id, label, icon }) => {
           const selected = tab === id;

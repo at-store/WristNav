@@ -97,6 +97,7 @@ export function parseValhallaRoute(data: unknown): PlannedRoute {
         exitNumber: maneuver.roundabout_exit_count === undefined
           ? undefined : nonnegativeInteger(maneuver.roundabout_exit_count),
         distanceBeforeMeters: previousDistance,
+        shape: { leg: legIndex, index: start },
       });
       // Valhalla's maneuver length is the distance from this maneuver to the next.
       previousDistance = toMeters(maneuver.length);

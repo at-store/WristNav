@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useKeepAwake } from 'expo-keep-awake';
 import { Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAddressSearch } from '../hooks/useAddressSearch';
@@ -10,7 +11,9 @@ import { Action } from '../ui/components';
 import { AddressSearch } from '../ui/map/AddressSearch';
 import { MapCanvas } from '../ui/map/MapCanvas';
 import { RouteStepsSheet } from '../ui/map/RouteStepsSheet';
-import { formatDistance, formatDuration } from '../ui/routeInstructions';
+import { formatDistance, formatDuration, stepAction } from '../ui/routeInstructions';
+import { useLiveNavigation } from '../hooks/useLiveNavigation';
+import type { Simulation } from '../services/gpsSimulator';
 import { distanceBetween } from '../types/distance';
 import { endpointWarningMeters } from '../services/routePlanning';
 import MapView from 'react-native-maps';
@@ -27,22 +30,47 @@ const gpsLabels = {
   ready: 'GPS đang cập nhật',
 } as const;
 
-export function MapScreen({ active, colors, darkMode, notifications }: {
+function KeepScreenAwake() {
+  useKeepAwake('wristnav-navigation');
+  return null;
+}
+
+const navigationLabels = {
+  idle: '', navigating: 'Đang dẫn đường', rerouting: 'Đang tính lại đường',
+  paused: 'Đã tạm dừng', arrived: 'Đã đến điểm đích',
+  error: 'Tạm mất chỉ dẫn. Đang chờ vị trí và lần thử lại.',
+};
+
+export function MapScreen({ active, colors, darkMode, notifications, simulation, keepAwake }: {
   active: boolean;
   colors: Palette;
   darkMode: boolean;
   notifications: ReturnType<typeof useNotificationTest>;
+  simulation: Simulation;
+  keepAwake: boolean;
 }) {
-  const location = useForegroundLocation(active);
+  const [liveSession, setLiveSession] = useState(false);
+  const location = useForegroundLocation(active && !(simulation.enabled && liveSession), liveSession);
   const planner = useRoutePlanner(active);
   const [showSteps, setShowSteps] = useState(false);
   const fix = location.state.status === 'ready' ? location.state.fix : undefined;
+  const live = useLiveNavigation(active, fix, simulation, notifications.sendNavigation, setLiveSession);
+  const navigating = live.state.status !== 'idle';
+  const [follow, setFollow] = useState(false);
+  const mapFix = simulation.enabled && navigating ? live.simFix : fix;
   const [biasAllowed, setBiasAllowed] = useState(false);
   const search = useAddressSearch(active, biasAllowed ? fix?.coordinate : undefined);
   const map = useRef<MapView>(null);
   const [mapHeight, setMapHeight] = useState(400);
-  const route = planner.state.status === 'ready' ? planner.state.route : undefined;
+  const route = live.state.route ?? (planner.state.status === 'ready' ? planner.state.route : undefined);
   const routing = planner.state.status === 'loading';
+  const tracking = live.state.status === 'navigating' && live.state.reliable;
+
+  useEffect(() => {
+    if (active && follow && tracking && mapFix) {
+      map.current?.animateCamera({ center: mapFix.coordinate }, { duration: 350 });
+    }
+  }, [active, follow, tracking, mapFix]);
 
   function choose(destination: Destination) {
     if (!isCoordinate(destination.coordinate)) return;
@@ -76,12 +104,28 @@ export function MapScreen({ active, colors, darkMode, notifications }: {
 
   return (
     <View style={styles.screen}>
+      {active && keepAwake && ['navigating', 'rerouting', 'error'].includes(live.state.status) && <KeepScreenAwake />}
       <View style={styles.mapArea} onLayout={(event) => {
         if (event.nativeEvent.layout.height > 0) setMapHeight(event.nativeEvent.layout.height);
       }}>
-        <MapCanvas active={active} colors={colors} darkMode={darkMode} fix={fix}
-          mapRef={map} destination={planner.destination} route={route} onPin={pin} />
-        <AddressSearch colors={colors} search={search} onChoose={choose} origin={fix?.coordinate} />
+        <MapCanvas active={active} colors={colors} darkMode={darkMode} fix={mapFix}
+          mapRef={map} destination={planner.destination} route={route} onPin={navigating ? undefined : pin}
+          onPan={() => setFollow(false)} onLocate={() => setFollow(navigating)} />
+        {!navigating && <AddressSearch colors={colors} search={search} onChoose={choose} origin={fix?.coordinate} />}
+        {navigating && (
+          <View pointerEvents="none" style={[styles.guidance, { backgroundColor: colors.hero }]}>
+            <Text style={{ color: colors.onHero }}>{simulation.enabled ? 'MÔ PHỎNG GPS · ' : ''}{navigationLabels[live.state.status]}</Text>
+            {live.state.next && live.state.reliable && <>
+              <Text style={[styles.maneuver, { color: colors.onHero }]}>
+                {[9, 10, 11, 18, 20, 23, 37].includes(live.state.next.step.type) ? '↱' :
+                  [14, 15, 16, 19, 21, 24, 38].includes(live.state.next.step.type) ? '↰' :
+                    [12, 13].includes(live.state.next.step.type) ? '↶' :
+                      [26, 27].includes(live.state.next.step.type) ? '⟳' : '↑'} {formatDistance(live.state.next.meters)}
+              </Text>
+              <Text style={{ color: colors.onHero }}>{stepAction(live.state.next.step)} {live.state.next.step.street ?? ''}</Text>
+            </>}
+          </View>
+        )}
       </View>
 
       <ScrollView
@@ -89,6 +133,29 @@ export function MapScreen({ active, colors, darkMode, notifications }: {
         contentContainerStyle={styles.panelContent}
         keyboardShouldPersistTaps="handled"
       >
+        {navigating ? <>
+          <Text style={{ color: colors.text }}>{live.state.reliable ? 'GPS đủ tin cậy' : 'Đang chờ vị trí GPS đáng tin cậy'}
+            {live.state.speed !== undefined ? ` · ${Math.round(live.state.speed * 3.6)} km/h` : ''}
+            {live.state.heading !== undefined ? ` · Hướng ${Math.round(live.state.heading)}°` : ''}</Text>
+          {live.state.reliable && live.state.remaining !== undefined && <Text style={{ color: colors.text }}>
+            Còn {formatDistance(live.state.remaining)}
+            {live.state.seconds !== undefined && live.state.eta !== undefined
+              ? ` · ${formatDuration(live.state.seconds)} · đến khoảng ${new Date(live.state.eta).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}
+          </Text>}
+          <Text style={{ color: colors.muted }}>Dẫn đường chỉ hoạt động khi WristNav ở tiền cảnh.</Text>
+          <View style={styles.line}>
+            {live.state.status !== 'arrived' && <Action colors={colors} disabled={false}
+              label={live.state.status === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
+              onPress={live.state.status === 'paused' ? live.resume : live.pause} />}
+            {route && <Action label="Xem toàn tuyến" colors={colors} disabled={false} onPress={() => {
+              setFollow(false);
+              map.current?.fitToCoordinates(framePoints(route), { edgePadding: mapInsets(mapHeight, 125), animated: true });
+            }} />}
+            <Action label="Kết thúc dẫn đường" colors={colors} disabled={false} onPress={() => {
+              live.end(); setLiveSession(false); setFollow(false);
+            }} />
+          </View>
+        </> : <>
         <View style={styles.line}>
           <View style={[styles.pill, { backgroundColor: colors.accentSoft }]}>
             <View style={[styles.dot, { backgroundColor: fix ? colors.accent : colors.muted }]} />
@@ -161,6 +228,14 @@ export function MapScreen({ active, colors, darkMode, notifications }: {
 
         {planner.destination && (
           <View style={styles.line}>
+            {route && <Action label="Bắt đầu dẫn đường" disabled={!simulation.enabled && !fix} colors={colors}
+              onPress={() => {
+                if (route.offsets.end > endpointWarningMeters && !simulation.enabled) {
+                  Alert.alert('Điểm cuối lệch khỏi điểm đến', 'Hãy chọn lại điểm đến gần đường có thể đi trước khi bắt đầu.');
+                  return;
+                }
+                search.dismiss(); setShowSteps(false); setLiveSession(true); setFollow(true); live.start(route);
+              }} />}
             {route && (
               <Action label={`Xem ${route.steps.length} bước`} onPress={() => setShowSteps(true)} disabled={false} colors={colors} />
             )}
@@ -183,6 +258,7 @@ export function MapScreen({ active, colors, darkMode, notifications }: {
             <Action label="Xóa điểm đến" onPress={() => planner.chooseDestination(undefined)} disabled={false} colors={colors} />
           </View>
         )}
+        </>}
       </ScrollView>
 
       {showSteps && route && (
@@ -207,4 +283,6 @@ const styles = StyleSheet.create({
   distance: { fontSize: 26, fontWeight: '800' },
   eta: { fontSize: 15, fontWeight: '700' },
   attribution: { fontSize: 11, textDecorationLine: 'underline' },
+  guidance: { position: 'absolute', top: 12, left: 12, right: 12, padding: 12, borderRadius: 14, gap: 4 },
+  maneuver: { fontSize: 38, fontWeight: '800' },
 });

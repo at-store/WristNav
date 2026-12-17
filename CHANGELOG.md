@@ -1,5 +1,14 @@
 # Lịch sử thay đổi
 
+## 0.3.0
+
+- Dẫn đường tiền cảnh với map matching theo đoạn tuyến, tiến độ, thao tác sắp tới, tốc độ và ETA.
+- Tự tính lại tuyến xe máy sau nhiều mẫu lệch tuyến, có cooldown, backoff và loại phản hồi cũ.
+- Thông báo tự động khi bắt đầu, tới gần ngã rẽ, tính lại tuyến và đến đích. Kết quả yêu cầu iOS xuất hiện trong nhật ký đồng hồ.
+- Thêm mô phỏng GPS theo tuyến, tốc độ, lệch tuyến, nhiễu và mất GPS. Reroute mô phỏng dùng provider cục bộ.
+- Ghi nhận V0.2.1 tại commit `e71a0d5` đã được người dùng kiểm thử thành công trên iPhone thật.
+- Ghi tài liệu kiến trúc và quy trình development build Windows cho V0.3.1.
+
 ## 0.2.1
 
 - Sửa tìm kiếm ngoài Việt Nam bằng filter Geoapify và kiểm tra country_code ở client. Fallback iOS bổ sung reverse geocode xác minh mã VN.

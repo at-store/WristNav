@@ -87,9 +87,9 @@ export function useNotificationTest() {
     return run('Mở Cài đặt iOS', () => Linking.openSettings());
   }
 
-  function send(scenario: NotificationScenario) {
-    return run(scenario.title, async () => {
+  const scheduleAndLog = useCallback(async (scenario: NotificationScenario, valid: () => boolean = () => true) => {
       const current = await refreshPermission();
+      if (!valid()) return;
       if (!current.canSchedule) {
         throw new Error('Hãy cấp quyền thông báo cho Expo Go trước khi gửi.');
       }
@@ -105,8 +105,23 @@ export function useNotificationTest() {
       };
       addLog(entry);
       return entry;
-    });
+  }, [refreshPermission, addLog]);
+
+  function send(scenario: NotificationScenario) {
+    return run(scenario.title, () => scheduleAndLog(scenario));
   }
 
-  return { permission, busy, journal, checkPermission, requestPermission, openSettings, send };
+  const sendNavigation = useCallback(async (scenario: NotificationScenario, valid: () => boolean) => {
+    try {
+      if (valid()) await scheduleAndLog(scenario, valid);
+    } catch (error) {
+      if (!valid()) return;
+      addLog({
+        id: ++nextLogId.current, time: new Date(), label: scenario.title,
+        result: 'error', message: error instanceof Error ? error.message : 'Không gửi được thông báo.',
+      });
+    }
+  }, [scheduleAndLog, addLog]);
+
+  return { permission, busy, journal, checkPermission, requestPermission, openSettings, send, sendNavigation };
 }

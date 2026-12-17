@@ -20,10 +20,12 @@ type Props = {
   destination?: Destination;
   route?: RoutePreview;
   mapRef: RefObject<MapView | null>;
-  onPin: (coordinate: Coordinate) => void;
+  onPin?: (coordinate: Coordinate) => void;
+  onPan: () => void;
+  onLocate: () => void;
 };
 
-export function MapCanvas({ active, colors, darkMode, fix, destination, route, onPin, mapRef: map }: Props) {
+export function MapCanvas({ active, colors, darkMode, fix, destination, route, onPin, onPan, onLocate, mapRef: map }: Props) {
   const framed = useRef<CameraHistory>({ framed: false });
   const [height, setHeight] = useState(0);
   const [ready, setReady] = useState(false);
@@ -57,7 +59,8 @@ export function MapCanvas({ active, colors, darkMode, fix, destination, route, o
         initialRegion={initialRegion}
         userInterfaceStyle={darkMode ? 'dark' : 'light'}
         showsMyLocationButton={false}
-        onLongPress={(event) => onPin(event.nativeEvent.coordinate)}
+        onPanDrag={onPan}
+        onLongPress={onPin ? (event) => onPin(event.nativeEvent.coordinate) : undefined}
       >
         {ready && route?.paths.map((path, index) => (
           <Polyline key={index} coordinates={path} strokeColor={darkMode ? '#71E6AF' : '#087653'} strokeWidth={6} />
@@ -76,7 +79,10 @@ export function MapCanvas({ active, colors, darkMode, fix, destination, route, o
         accessibilityRole="button"
         accessibilityLabel="Về vị trí của tôi"
         disabled={!fix}
-        onPress={() => fix && map.current?.animateToRegion({ ...fix.coordinate, ...detailDelta })}
+        onPress={() => {
+          if (fix) map.current?.animateToRegion({ ...fix.coordinate, ...detailDelta });
+          onLocate();
+        }}
         style={({ pressed }) => [
           styles.locate,
           { backgroundColor: colors.surface, borderColor: colors.line, opacity: !fix || pressed ? 0.7 : 1 },

@@ -7,7 +7,11 @@ const timeoutMs = 12_000;
 const minIntervalMs = 2_000;
 let nextRequestAt = 0;
 
-class RoutingError extends Error {}
+class RoutingError extends Error {
+  constructor(message: string, readonly retryAt?: number) {
+    super(message);
+  }
+}
 
 function validateEndpoint() {
   try {
@@ -67,7 +71,7 @@ export const valhalla: RoutingProvider = {
     const now = Date.now();
     if (now < nextRequestAt) {
       const seconds = Math.ceil((nextRequestAt - now) / 1000);
-      throw new RoutingError(`Hãy đợi ${seconds} giây rồi tính lại tuyến.`);
+      throw new RoutingError(`Hãy đợi ${seconds} giây rồi tính lại tuyến.`, nextRequestAt);
     }
     nextRequestAt = now + minIntervalMs;
 
@@ -99,9 +103,9 @@ export const valhalla: RoutingProvider = {
         }),
       });
 
-      if (response.status === 429) {
+      if (response.status === 429 || (response.status === 503 && response.headers.get('Retry-After'))) {
         nextRequestAt = Date.now() + delayAfterRateLimit(response.headers.get('Retry-After'));
-        throw new RoutingError('Valhalla đang giới hạn yêu cầu. Hãy đợi rồi thử lại.');
+        throw new RoutingError('Valhalla đang giới hạn yêu cầu. Hãy đợi rồi thử lại.', nextRequestAt);
       }
 
       const body = await response.text();

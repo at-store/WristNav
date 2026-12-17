@@ -16,6 +16,7 @@ export type RouteStep = {
   street?: string;
   exitNumber?: number;
   distanceBeforeMeters: number;
+  shape?: { leg: number; index: number };
 };
 
 export type PlannedRoute = {
