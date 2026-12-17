@@ -1,5 +1,21 @@
 # Lịch sử thay đổi
 
+## 0.3.0.1
+
+- Hiển thị tuyến chính và tối đa hai tuyến thay thế của Valhalla. Chọn tuyến trên bản đồ hoặc danh sách trước khi dẫn đường và mô phỏng.
+- Thêm điểm trung gian tùy chọn. Khi tính lại, bỏ điểm trung gian nếu phiên đã đi qua.
+- Giãn cách các thông báo tự động, ưu tiên ngã rẽ sắp tới và kiểm tra GPS, phiên bản tuyến, thao tác ngay trước khi gửi.
+- Gộp chỉ dẫn cho hai ngã rẽ gần nhau theo khoảng cách dọc tuyến. Thêm ba mức thông báo Ít, Tiêu chuẩn và Chi tiết.
+
+## 0.3.0
+
+- Dẫn đường tiền cảnh với map matching theo đoạn tuyến, tiến độ, thao tác sắp tới, tốc độ và ETA.
+- Tự tính lại tuyến xe máy sau nhiều mẫu lệch tuyến, có cooldown, backoff và loại phản hồi cũ.
+- Thông báo tự động khi bắt đầu, tới gần ngã rẽ, tính lại tuyến và đến đích. Kết quả yêu cầu iOS xuất hiện trong nhật ký đồng hồ.
+- Thêm mô phỏng GPS theo tuyến, tốc độ, lệch tuyến, nhiễu và mất GPS. Reroute mô phỏng dùng provider cục bộ.
+- Ghi nhận V0.2.1 tại commit `e71a0d5` đã được người dùng kiểm thử thành công trên iPhone thật.
+- Ghi tài liệu kiến trúc và quy trình development build Windows cho V0.3.1.
+
 ## 0.2.1
 
 - Sửa tìm kiếm ngoài Việt Nam bằng filter Geoapify và kiểm tra country_code ở client. Fallback iOS bổ sung reverse geocode xác minh mã VN.

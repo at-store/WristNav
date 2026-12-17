@@ -16,6 +16,7 @@ export type RouteStep = {
   street?: string;
   exitNumber?: number;
   distanceBeforeMeters: number;
+  shape?: { leg: number; index: number };
 };
 
 export type PlannedRoute = {
@@ -26,7 +27,8 @@ export type PlannedRoute = {
 };
 
 export interface RoutingProvider {
-  getRoute(origin: Coordinate, destination: Coordinate, signal: AbortSignal): Promise<PlannedRoute>;
+  getRoute(origin: Coordinate, destination: Coordinate, signal: AbortSignal, via?: Coordinate): Promise<PlannedRoute>;
+  getRoutes?(origin: Coordinate, destination: Coordinate, signal: AbortSignal, via?: Coordinate): Promise<PlannedRoute[]>;
 }
 
 export function isCoordinate({ latitude, longitude }: Coordinate): boolean {

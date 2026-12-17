@@ -1,5 +1,5 @@
 import { isCoordinate, type Coordinate, type RoutingProvider } from '../../types/route';
-import { asRecord, parseValhallaRoute } from './valhallaParser';
+import { asRecord, parseValhallaRoutes } from './valhallaParser';
 
 const demoEndpoint = 'https://valhalla1.openstreetmap.de/route';
 export const routingEndpoint = process.env.EXPO_PUBLIC_VALHALLA_ROUTE_URL?.trim() || demoEndpoint;
@@ -7,7 +7,11 @@ const timeoutMs = 12_000;
 const minIntervalMs = 2_000;
 let nextRequestAt = 0;
 
-class RoutingError extends Error {}
+class RoutingError extends Error {
+  constructor(message: string, readonly retryAt?: number) {
+    super(message);
+  }
+}
 
 function validateEndpoint() {
   try {
@@ -56,18 +60,18 @@ function providerError(status: number, payload: unknown): RoutingError {
   }
 }
 
-export const valhalla: RoutingProvider = {
-  async getRoute(origin, destination, signal) {
+async function requestRoutes(origin: Coordinate, destination: Coordinate, signal: AbortSignal, via: Coordinate | undefined, count: number) {
     if (signal.aborted) throw new RoutingError('Đã hủy yêu cầu lộ trình.');
-    if (!isCoordinate(origin) || !isCoordinate(destination)) {
-      throw new RoutingError('Tọa độ điểm đi hoặc điểm đến không hợp lệ.');
+    const locations = via ? [origin, via, destination] : [origin, destination];
+    if (!locations.every(isCoordinate)) {
+      throw new RoutingError('Tọa độ lộ trình không hợp lệ.');
     }
 
     const endpoint = validateEndpoint();
     const now = Date.now();
     if (now < nextRequestAt) {
       const seconds = Math.ceil((nextRequestAt - now) / 1000);
-      throw new RoutingError(`Hãy đợi ${seconds} giây rồi tính lại tuyến.`);
+      throw new RoutingError(`Hãy đợi ${seconds} giây rồi tính lại tuyến.`, nextRequestAt);
     }
     nextRequestAt = now + minIntervalMs;
 
@@ -90,7 +94,8 @@ export const valhalla: RoutingProvider = {
           'X-Client-Id': 'github.com/hoangpixel/WristNav',
         },
         body: JSON.stringify({
-          locations: [asLocation(origin), asLocation(destination)],
+          locations: locations.map((coordinate) => ({ ...asLocation(coordinate), type: 'break' })),
+          ...(count > 0 && !via ? { alternates: count } : {}),
           costing: 'motorcycle',
           costing_options: { motorcycle: { use_highways: 0, exclude_highways: true, use_trails: 0 } },
           format: 'json',
@@ -99,9 +104,9 @@ export const valhalla: RoutingProvider = {
         }),
       });
 
-      if (response.status === 429) {
+      if (response.status === 429 || (response.status === 503 && response.headers.get('Retry-After'))) {
         nextRequestAt = Date.now() + delayAfterRateLimit(response.headers.get('Retry-After'));
-        throw new RoutingError('Valhalla đang giới hạn yêu cầu. Hãy đợi rồi thử lại.');
+        throw new RoutingError('Valhalla đang giới hạn yêu cầu. Hãy đợi rồi thử lại.', nextRequestAt);
       }
 
       const body = await response.text();
@@ -114,7 +119,7 @@ export const valhalla: RoutingProvider = {
       if (!response.ok) throw providerError(response.status, payload);
 
       try {
-        return parseValhallaRoute(payload);
+        return parseValhallaRoutes(payload, via ? 0 : count);
       } catch (error) {
         throw new RoutingError(error instanceof Error ? error.message : 'Lộ trình trả về không hợp lệ.');
       }
@@ -127,5 +132,14 @@ export const valhalla: RoutingProvider = {
       clearTimeout(timeout);
       signal.removeEventListener('abort', abort);
     }
+}
+
+export const valhalla = {
+  async getRoute(origin: Coordinate, destination: Coordinate, signal: AbortSignal, via?: Coordinate) {
+    const [route] = await requestRoutes(origin, destination, signal, via, 0);
+    return route;
   },
-};
+  getRoutes(origin: Coordinate, destination: Coordinate, signal: AbortSignal, via?: Coordinate) {
+    return requestRoutes(origin, destination, signal, via, 2);
+  },
+} satisfies RoutingProvider;

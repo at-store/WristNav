@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { decodePolyline6, parseValhallaRoute } from '../src/services/routing/valhallaParser';
+import { decodePolyline6, parseValhallaRoute, parseValhallaRoutes } from '../src/services/routing/valhallaParser';
 import { stepNotification } from '../src/ui/routeInstructions';
 
 const shape = 'ezlbg@_jrzhE_BbOdLbX';
@@ -29,6 +29,20 @@ function routePayload() {
     },
   };
 }
+
+test('parses one, two or three Valhalla trips and ignores invalid or excess alternatives', () => {
+  const main = routePayload();
+  const alternate = (length: number) => ({
+    trip: { ...routePayload().trip, summary: { length, time: 36 } },
+  });
+  assert.deepEqual(parseValhallaRoutes(main, 2).map((item) => item.distanceMeters), [350]);
+  assert.deepEqual(parseValhallaRoutes({ ...main, alternates: [alternate(0.4)] }, 2)
+    .map((item) => item.distanceMeters), [350, 400]);
+  assert.deepEqual(parseValhallaRoutes({ ...main, alternates: [alternate(0.4), alternate(0.5), alternate(0.6)] }, 2)
+    .map((item) => item.distanceMeters), [350, 400, 500]);
+  assert.equal(parseValhallaRoutes({ ...main, alternates: [{ trip: {} }] }, 2).length, 1);
+  assert.equal(parseValhallaRoutes({ ...main, alternates: [alternate(0.4)] }, 0).length, 1);
+});
 
 test('polyline6 decodes coordinates in latitude/longitude order with signed deltas', () => {
   assert.deepEqual(decodePolyline6(shape), points);

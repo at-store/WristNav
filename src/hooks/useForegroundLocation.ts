@@ -15,16 +15,17 @@ type LocationState =
 
 type LocationReading = { session: object; revision: number; state: LocationState };
 
-export function useForegroundLocation(active: boolean) {
+export function useForegroundLocation(active: boolean, navigation = false) {
   const [reading, setReading] = useState<LocationReading>();
   const [requesting, setRequesting] = useState(false);
   const [permissionError, setPermissionError] = useState(false);
   const [revision, refresh] = useReducer((value: number) => value + 1, 0);
   const requestingRef = useRef(false);
-  const session = useMemo(() => active ? {} : undefined, [active]);
+  const session = useMemo(() => active ? { navigation } : undefined, [active, navigation]);
 
   useEffect(() => {
     if (!session) return;
+    const { navigation } = session;
 
     let cancelled = false;
     let subscription: Awaited<ReturnType<typeof watchLocation>> | undefined;
@@ -58,7 +59,7 @@ export function useForegroundLocation(active: boolean) {
         const watcher = await watchLocation((fix) => {
           clearTimeout(timeout);
           update({ status: 'ready', fix });
-        }, unavailable);
+        }, unavailable, navigation);
         if (cancelled) watcher.remove();
         else subscription = watcher;
       } catch {
