@@ -1,5 +1,12 @@
 # Lịch sử thay đổi
 
+## 0.3.3
+
+- Làm mới bản đồ, tìm kiếm, chọn tuyến và dẫn đường. Thêm bảng lộ trình kéo ba mức và icon Lucide.
+- Thêm chế độ Tối mặc định, Sáng và Hệ thống. Lưu lựa chọn bằng AsyncStorage và áp dụng ngay trên các màn hình.
+- Thiết kế lại tab Đồng hồ và Cài đặt. Thêm xem trước chỉ dẫn, nhật ký mở rộng, điều khiển giao diện và chẩn đoán.
+- Sửa cú pháp Bash của lệnh xcodebuild trong workflow IPA thủ công.
+
 ## 0.3.2
 
 - Cấu hình ứng dụng iOS độc lập với bundle ID `com.hoangpixel.wristnav`, biểu tượng và màn hình khởi động.

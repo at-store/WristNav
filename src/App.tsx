@@ -1,21 +1,24 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { AppState, Pressable, StatusBar, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { AppState, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
+import { Map, Settings2, Watch } from './ui/icons';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
 import { useNotificationTest } from './hooks/useNotificationTest';
 import { MapScreen } from './screens/MapScreen';
 import { NotificationTestScreen } from './screens/NotificationTestScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
-import { palettes } from './ui/theme';
+import { palettes, radius, spacing } from './ui/theme';
+import { useAppearance } from './hooks/useAppearance';
 import { defaultSimulation } from './services/gpsSimulator';
 import type { NotificationMode } from './services/navigation';
 import { backgroundSession, canUseBackgroundLocation } from './services/backgroundLocation';
 import { readGeoapifyKey, saveGeoapifyKey } from './services/geoapifySettings';
+import { geoapifyKey as bundledGeoapifyKey } from './services/placeSearch';
 
 const tabs = [
-  { id: 'map', label: 'Bản đồ', icon: '⌖' },
-  { id: 'watch', label: 'Kiểm tra đồng hồ', icon: '◷' },
-  { id: 'settings', label: 'Cài đặt', icon: '⚙' },
+  { id: 'map', label: 'Bản đồ', icon: Map },
+  { id: 'watch', label: 'Đồng hồ', icon: Watch },
+  { id: 'settings', label: 'Cài đặt', icon: Settings2 },
 ] as const;
 
 function subscribeForeground(onChange: () => void) {
@@ -30,13 +33,16 @@ function readForeground() {
 function WristNav() {
   const [tab, setTab] = useState<(typeof tabs)[number]['id']>('map');
   const foreground = useSyncExternalStore(subscribeForeground, readForeground);
-  const darkMode = useColorScheme() === 'dark';
+  const appearance = useAppearance();
+  const darkMode = appearance.theme === 'dark';
   const colors = darkMode ? palettes.dark : palettes.light;
   const notifications = useNotificationTest();
   const [simulation, setSimulation] = useState(defaultSimulation);
   const [notificationMode, setNotificationMode] = useState<NotificationMode>('standard');
   const [geoapifyKey, setGeoapifyKey] = useState<string>();
   const [keepAwake, setKeepAwake] = useState(false);
+  const [biasAllowed, setBiasAllowed] = useState(false);
+  const [preferBackground, setPreferBackground] = useState(false);
 
   useEffect(() => {
     if (canUseBackgroundLocation) {
@@ -51,17 +57,16 @@ function WristNav() {
   }
 
   return (
-    <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
+    <SafeAreaView edges={['left', 'right', 'bottom']} style={[styles.screen, { backgroundColor: colors.surface }]}>
       <StatusBar barStyle={darkMode ? 'light-content' : 'dark-content'} />
-      <View pointerEvents={tab === 'map' ? 'auto' : 'none'} style={tab === 'map' ? styles.screen : styles.covered}>
-        <View style={[styles.header, { backgroundColor: colors.hero }]}>
-          <Text accessibilityRole="header" style={[styles.brand, { color: colors.onHero }]}>WristNav</Text>
-        </View>
+      <View accessibilityElementsHidden={tab !== 'map'} pointerEvents={tab === 'map' ? 'auto' : 'none'}
+        style={tab === 'map' ? styles.screen : styles.covered}>
         <MapScreen active={foreground && tab === 'map'} colors={colors} darkMode={darkMode} notifications={notifications}
-          simulation={simulation} keepAwake={keepAwake} notificationMode={notificationMode} geoapifyKey={geoapifyKey} />
+          simulation={simulation} keepAwake={keepAwake} notificationMode={notificationMode} geoapifyKey={geoapifyKey}
+          biasAllowed={biasAllowed} preferBackground={preferBackground} />
       </View>
       <View style={tab === 'watch' ? styles.screen : styles.hidden}>
-        <NotificationTestScreen notifications={notifications} />
+        <NotificationTestScreen notifications={notifications} colors={colors} />
       </View>
       {tab === 'settings' && <View style={styles.screen}><SettingsScreen colors={colors} simulation={simulation}
         setSimulation={setSimulation} keepAwake={keepAwake} setKeepAwake={setKeepAwake}
@@ -69,9 +74,12 @@ function WristNav() {
           setNotificationMode(mode);
           backgroundSession.setMode(mode);
         }}
-        geoapifyConfigured={Boolean(geoapifyKey)} updateGeoapifyKey={updateKey} /></View>}
+        geoapifyConfigured={Boolean(geoapifyKey ?? bundledGeoapifyKey)} updateGeoapifyKey={updateKey} darkMode={darkMode}
+        appearance={appearance.preference} setAppearance={appearance.select}
+        biasAllowed={biasAllowed} setBiasAllowed={setBiasAllowed}
+        preferBackground={preferBackground} setPreferBackground={setPreferBackground} /></View>}
       <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-        {tabs.map(({ id, label, icon }) => {
+        {tabs.map(({ id, label, icon: Icon }) => {
           const selected = tab === id;
           const color = selected ? colors.accent : colors.muted;
           return (
@@ -81,9 +89,11 @@ function WristNav() {
               accessibilityLabel={label}
               accessibilityState={{ selected }}
               onPress={() => setTab(id)}
-              style={[styles.tab, selected && { backgroundColor: colors.accentSoft }]}
+              style={styles.tab}
             >
-              <Text accessible={false} allowFontScaling={false} style={[styles.tabIcon, { color }]}>{icon}</Text>
+              <View style={[styles.indicator, selected && { backgroundColor: colors.accentSoft }]}>
+                <Icon color={color} size={21} />
+              </View>
               <Text style={[styles.tabLabel, { color }]}>{label}</Text>
             </Pressable>
           );
@@ -101,10 +111,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1 },
   hidden: { display: 'none' },
   covered: { ...StyleSheet.absoluteFill, opacity: 0 },
-  header: { paddingHorizontal: 17, paddingVertical: 8 },
-  brand: { fontSize: 22, fontWeight: '800', letterSpacing: -0.55 },
-  tabs: { padding: 5, flexDirection: 'row', borderTopWidth: 1, gap: 4 },
-  tab: { flex: 1, minHeight: 47, padding: 4, gap: 1, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  tabIcon: { fontSize: 18, lineHeight: 21, fontWeight: '600' },
+  tabs: { paddingHorizontal: spacing.lg, paddingTop: spacing.xs, flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, gap: spacing.xs },
+  tab: { flex: 1, minHeight: 52, padding: spacing.xs, gap: 2, alignItems: 'center', justifyContent: 'center' },
+  indicator: { width: 49, height: 28, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   tabLabel: { fontSize: 11, fontWeight: '700', textAlign: 'center' },
 });

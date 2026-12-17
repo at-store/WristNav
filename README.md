@@ -1,4 +1,10 @@
-# WristNav v0.3.2
+# WristNav v0.3.3
+
+WristNav mở ở chế độ **Tối** khi cài mới. Trong **Cài đặt → Giao diện**, chọn **Tối**, **Sáng** hoặc **Hệ thống**. Lựa chọn lưu trên iPhone và áp dụng ngay trong phiên dẫn đường.
+
+Kéo tay nắm bảng lộ trình để thu gọn, mở ở mức trung bình hoặc mở rộng. Có thể bấm tay nắm hoặc dùng thao tác tăng/giảm của VoiceOver. Chạm tuyến trên bản đồ hoặc thẻ tuyến để chọn. Nút **Bắt đầu dẫn đường** nằm ở chân bảng. Xem bước, xem lại tuyến, điểm trung gian và tính lại nằm trong **Tùy chọn tuyến**. Bản độc lập cho chọn tiền cảnh hoặc GPS nền khi bắt đầu. Tab **Đồng hồ** có xem trước chỉ dẫn và nhật ký mở rộng.
+
+Kiểm thử trên iPhone với cả **Tối** và **Sáng**. Đổi theme khi đang dẫn đường và kiểm tra tiến độ vẫn tiếp tục. Thử bàn phím, Dynamic Type lớn, Reduce Motion, ba mức bảng và vị trí nhãn Apple Maps/OpenStreetMap trên màn hình nhỏ. Khi dẫn đường, kiểm tra thông tin rẽ và nút tạm dừng/kết thúc. Trong tab **Đồng hồ**, chạy lại bài thử gửi sau 10 giây.
 
 V0.3.2 bổ sung cấu hình bản iOS độc lập và dẫn đường nền từ v0.3.1. Người dùng đã thử v0.3.0.1 tại commit `94b9911` trên iPhone với Redmi Watch 5 Active M2351W1, Xiaomi HyperOS V2.2.111. Bản độc lập mới cần kiểm thử riêng sau khi ký bằng AltStore.
 
