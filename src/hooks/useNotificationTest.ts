@@ -25,21 +25,23 @@ export function useNotificationTest() {
     setJournal((previous) => [entry, ...previous].slice(0, maxLogEntries));
   }, []);
 
-  const run = useCallback(async (label: string, operation: () => Promise<void>) => {
+  const run = useCallback(async (label: string, operation: () => Promise<NotificationLogEntry | void>) => {
     if (activeOperation.current) return;
 
     activeOperation.current = true;
     setBusy(true);
     try {
-      await operation();
+      return await operation();
     } catch (error) {
-      addLog({
+      const entry: NotificationLogEntry = {
         id: ++nextLogId.current,
         time: new Date(),
         label,
         result: 'error',
         message: error instanceof Error ? error.message : 'Đã xảy ra lỗi. Hãy thử lại.',
-      });
+      };
+      addLog(entry);
+      return entry;
     } finally {
       activeOperation.current = false;
       setBusy(false);
@@ -93,14 +95,16 @@ export function useNotificationTest() {
       }
 
       const requestId = await scheduleNotification(scenario);
-      addLog({
+      const entry: NotificationLogEntry = {
         id: ++nextLogId.current,
         time: new Date(),
         label: scenario.title,
         result: 'scheduled',
         requestId,
         delaySeconds: scenario.delaySeconds,
-      });
+      };
+      addLog(entry);
+      return entry;
     });
   }
 
