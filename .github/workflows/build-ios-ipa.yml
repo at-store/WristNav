@@ -72,7 +72,7 @@ jobs:
           /usr/libexec/PlistBuddy -c 'Print :NSLocationAlwaysAndWhenInUseUsageDescription' "$plist"
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
           test -x "$app/$executable"
-          xcrun lipo -verify_arch arm64 "$app/$executable"
+          xcrun lipo "$app/$executable" -verify_arch arm64
           test -s "$app/main.jsbundle"
           test ! -e "$app/embedded.mobileprovision"
           stage="$RUNNER_TEMP/wristnav-ipa"
