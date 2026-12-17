@@ -2,8 +2,16 @@
   "expo": {
     "name": "WristNav",
     "slug": "wristnav",
-    "version": "0.1.0",
+    "version": "0.2.1",
     "platforms": ["ios"],
-    "userInterfaceStyle": "automatic"
+    "userInterfaceStyle": "automatic",
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "WristNav cần vị trí khi bạn mở bản đồ để hiển thị GPS và tính lộ trình từ vị trí của bạn."
+        }
+      ]
+    ]
   }
 }

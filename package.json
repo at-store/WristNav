@@ -1,11 +1,12 @@
 {
   "name": "wristnav",
-  "version": "0.1.0",
+  "version": "0.2.1",
   "private": true,
   "main": "index.ts",
   "scripts": {
     "start": "expo start --go",
     "typecheck": "tsc --noEmit",
+    "test": "tsx --test tests/*.test.ts",
     "lint": "eslint . --max-warnings=0",
     "check:deps": "expo install --check",
     "bundle:ios": "expo export --platform ios"
@@ -15,15 +16,19 @@
   },
   "dependencies": {
     "expo": "~58.1.4",
+    "expo-location": "~58.0.24",
     "expo-notifications": "~58.1.12",
     "react": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-maps": "1.29.11",
     "react-native-safe-area-context": "~5.11.1"
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "@types/react": "~19.3.0",
     "eslint": "^9.39.0",
     "eslint-config-expo": "~58.0.4",
+    "tsx": "^4.23.16",
     "typescript": "~6.0.3"
   }
 }
