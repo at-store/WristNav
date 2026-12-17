@@ -6,6 +6,7 @@ import { createNavigation, type NavigationEvent, type NavigationState } from '..
 import { matchPosition, prepareGeometry } from '../src/services/navigationGeometry';
 import { previewRoute } from '../src/services/routePlanning';
 import type { Coordinate, PlannedRoute, RoutingProvider } from '../src/types/route';
+import { movementBearing, navigationReadouts } from '../src/ui/map/navigationReadouts';
 
 function point(east: number, north = 0): Coordinate {
   return { latitude: north / 111_195, longitude: east / 111_195 };
@@ -31,12 +32,34 @@ function setup(getRoute: RoutingProvider['getRoute'] = async () => route) {
   engine.start(previewRoute(route, point(0), point(480)));
   return {
     engine, emitted, state: () => state,
+    simulate(simulator: ReturnType<typeof createGpsSimulator>, kmh: number) {
+      now += 1000;
+      const fix = simulator.sample({ ...defaultSimulation, enabled: true, kmh }, now);
+      if (fix) engine.sample(fix);
+      return { fix, now, stats: navigationReadouts(state, fix, now) };
+    },
     sample(east: number, north = 0, accuracy = 5, delay = 1000, age = 0) {
       now += delay;
       engine.sample({ coordinate: point(east, north), accuracy, timestamp: now - age, speed: 20, heading: 90 });
     },
   };
 }
+
+test('simulator feeds the engine and drives marker bearing, progress, ETA and speed together', () => {
+  const run = setup();
+  const simulator = createGpsSimulator(route);
+  const stationary = run.simulate(simulator, 0);
+  assert.equal(stationary.stats.speed, 0);
+  assert.equal(movementBearing(stationary.fix, stationary.now), undefined);
+  const initial = run.state().remaining ?? 0;
+  for (const kmh of [12, 36, 60]) {
+    const { fix, now, stats } = run.simulate(simulator, kmh);
+    assert.equal(stats.speed, kmh);
+    assert.equal(movementBearing(fix, now), 90);
+    assert.ok(stats.eta && stats.eta > now);
+  }
+  assert.ok((run.state().remaining ?? Infinity) < initial);
+});
 
 test('projects onto segments and ignores a parallel segment outside the progress window', () => {
   const geometry = prepareGeometry({ ...route, paths: [[point(0), point(480), point(480, 25), point(0, 25)]] });
@@ -103,6 +126,36 @@ test('network failure suspends guidance and respects cooldown and Retry-After', 
   run.sample(0, 100, 5, 6_000);
   run.sample(0, 100, 5, 6_000);
   assert.equal(calls, 2);
+});
+
+test('keeps the last estimates through pause, signal loss and checkpoint restore, then waits for a new fix', () => {
+  const run = setup();
+  run.sample(10);
+  const { remaining, seconds } = run.state();
+  assert.ok(remaining && seconds);
+  run.engine.loseSignal();
+  run.engine.pause();
+  assert.equal(run.state().remaining, remaining);
+  assert.equal(run.state().seconds, seconds);
+  assert.equal(run.state().speed, undefined);
+  assert.equal(run.state().eta, undefined);
+
+  const restored = setup();
+  restored.engine.restore(run.engine.checkpoint());
+  assert.equal(restored.state().status, 'paused');
+  assert.equal(restored.state().remaining, remaining);
+  assert.equal(restored.state().seconds, seconds);
+
+  run.engine.resume();
+  assert.equal(run.state().remaining, undefined);
+  assert.equal(run.state().reliable, false);
+  run.sample(30, 0, 5, 2000, 3000);
+  assert.equal(run.state().reliable, false);
+  run.sample(50);
+  assert.ok(run.state().reliable);
+  assert.ok((run.state().remaining ?? Infinity) < remaining);
+  assert.ok((run.state().seconds ?? Infinity) < seconds);
+  assert.equal(run.state().speed, 20);
 });
 
 test('successful reroute installs new geometry, retains the original target and announces once', async () => {

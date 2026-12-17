@@ -41,7 +41,7 @@ export function LiveGuidance({ state, colors, followingStep, simulated, top, onH
         {next ? <>
           <Text style={[styles.distance, { color: colors.text }]}>{formatDistance(next.meters)}</Text>
           <Text style={[styles.action, { color: colors.text }]} numberOfLines={2}>{stepAction(next.step)}</Text>
-          {next.step.street && <Text style={{ color: colors.muted }} numberOfLines={2}>{next.step.street}</Text>}
+          {next.step.street && <Text style={[styles.street, { color: colors.text }]} numberOfLines={2}>{next.step.street}</Text>}
           {followingStep && <Text style={{ color: colors.muted, fontSize: 12 }} numberOfLines={1}>Sau đó · {stepAction(followingStep)}</Text>}
         </> : <Text style={[styles.action, { color: colors.text }]}>{labels[state.status]}</Text>}
         {state.status === 'error' && <Text style={{ color: colors.danger }}>Đang chờ GPS để thử lại.</Text>}
@@ -58,4 +58,5 @@ const styles = StyleSheet.create({
   sim: { fontSize: 11, fontWeight: '800' },
   distance: { fontSize: 37, fontWeight: '800', letterSpacing: -1, fontVariant: ['tabular-nums'] },
   action: { fontSize: 17, fontWeight: '700' },
+  street: { fontSize: 16, fontWeight: '600' },
 });

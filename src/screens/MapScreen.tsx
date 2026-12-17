@@ -17,11 +17,13 @@ import { RouteStepsSheet } from '../ui/map/RouteStepsSheet';
 import { formatDistance, formatDuration } from '../ui/routeInstructions';
 import { LiveGuidance } from '../ui/map/LiveGuidance';
 import { MapSheet } from '../ui/map/MapSheet';
-import { sheetHeights, type SheetSnap } from '../ui/map/sheetLayout';
+import { liveSheetHeights, sheetHeights, type SheetSnap } from '../ui/map/sheetLayout';
+import { NavigationStats } from '../ui/map/NavigationStats';
+import { freshMapFix, movementBearing, navigationReadouts } from '../ui/map/navigationReadouts';
 import { useReduceMotion } from '../hooks/useAppearance';
 import { useLiveNavigation } from '../hooks/useLiveNavigation';
 import type { Simulation } from '../services/gpsSimulator';
-import type { NotificationMode } from '../services/navigation';
+import { maxFixAgeMs, type NotificationMode } from '../services/navigation';
 import { endpointWarningMeters, type RoutePreview } from '../services/routePlanning';
 import { backgroundSession, canUseBackgroundLocation } from '../services/backgroundLocation';
 import MapView from 'react-native-maps';
@@ -71,11 +73,16 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
   const navigating = live.state.status !== 'idle';
   const [follow, setFollow] = useState(false);
   const mapFix = background.ownsLocation ? background.fix : simulation.enabled && navigating ? foreground.simFix : fix;
+  const [now, setClock] = useState(Date.now);
+  const currentFix = freshMapFix(mapFix, now);
+  const readings = navigationReadouts(live.state, currentFix ? mapFix : undefined, now);
   const search = useAddressSearch(active, biasAllowed ? fix?.coordinate : undefined, geoapifyKey);
   const map = useRef<MapView>(null);
   const [mapHeight, setMapHeight] = useState(400);
   const [overlayHeight, setOverlayHeight] = useState(70);
   const [footerHeight, setFooterHeight] = useState(52);
+  const [summaryHeight, setSummaryHeight] = useState(98);
+  const [detailsHeight, setDetailsHeight] = useState(0);
   const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [preferredSnap, setSnap] = useState<SheetSnap>();
   const [optionsOpen, setOptionsOpen] = useState(false);
@@ -89,8 +96,9 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
   const tracking = live.state.status === 'navigating' && live.state.reliable;
   const nextIndex = route?.steps.findIndex((step) => step.id === live.state.next?.step.id) ?? -1;
   const followingStep = nextIndex >= 0 ? route?.steps[nextIndex + 1] : undefined;
-  const heights = sheetHeights(mapHeight, footerHeight, overlayHeight);
-  const snap = preferredSnap ?? (fix ? 0 : 1);
+  const heights = navigating ? liveSheetHeights(mapHeight, footerHeight + summaryHeight, detailsHeight, overlayHeight)
+    : sheetHeights(mapHeight, footerHeight, overlayHeight);
+  const snap = preferredSnap ?? (navigating || fix ? 0 : 1);
   const visibleSheet = keyboardHeight === 0 ? heights[snap] : 0;
   const restoredTarget = background.state.route?.target;
   const restoredDestination = useMemo<Destination | undefined>(() => restoredTarget && ({
@@ -100,6 +108,14 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
   useEffect(() => {
     if (canUseBackgroundLocation && active) void backgroundSession.checkPermission();
   }, [active]);
+
+  useEffect(() => {
+    const syncClock = () => setClock(Date.now());
+    const refresh = setTimeout(syncClock, 0);
+    const expiry = mapFix && Number.isFinite(mapFix.timestamp)
+      ? setTimeout(syncClock, Math.max(0, mapFix.timestamp + maxFixAgeMs - Date.now()) + 5) : undefined;
+    return () => { clearTimeout(refresh); clearTimeout(expiry); };
+  }, [mapFix, active]);
 
   useEffect(() => {
     if (startingBackground) {
@@ -232,7 +248,8 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
       if (nativeEvent.layout.height > 0) setMapHeight(nativeEvent.layout.height);
     }}>
       {active && keepAwake && ['navigating', 'rerouting', 'error'].includes(live.state.status) && <KeepScreenAwake />}
-      <MapCanvas active={active} colors={colors} darkMode={darkMode} fix={mapFix}
+      <MapCanvas active={active} colors={colors} darkMode={darkMode} fix={mapFix} freshFix={currentFix}
+        bearing={currentFix ? movementBearing(mapFix, now) : undefined}
         mapRef={map} destination={planner.destination ?? restoredDestination} route={route} onPin={navigating ? undefined : pin}
         routes={navigating ? undefined : planner.state.routes} via={navigating ? route?.via : planner.state.via}
         onSelectRoute={navigating ? undefined : planner.selectRoute} onPan={() => setFollow(false)}
@@ -257,22 +274,13 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
       )}
       {keyboardHeight === 0 && (
         <MapSheet colors={colors} snap={snap} setSnap={setSnap} heights={heights} footer={footer}
+          compact={navigating} summary={navigating ? <NavigationStats colors={colors} readings={readings} /> : undefined}
+          onSummaryHeight={navigating ? setSummaryHeight : undefined} onDetailsHeight={navigating ? setDetailsHeight : undefined}
           onFooterHeight={setFooterHeight}>
           {navigating ? (
             <>
-              <View style={styles.stats}>
-                <NavigationStat colors={colors} label="Còn lại"
-                  value={live.state.reliable && live.state.remaining !== undefined ? formatDistance(live.state.remaining) : '—'} />
-                <NavigationStat colors={colors} label="Thời gian"
-                  value={live.state.reliable && live.state.seconds !== undefined ? formatDuration(live.state.seconds) : '—'} />
-                <NavigationStat colors={colors} label="Tốc độ"
-                  value={live.state.speed !== undefined ? String(Math.round(live.state.speed * 3.6)) + ' km/h' : '—'} />
-              </View>
-              {live.state.reliable && live.state.eta !== undefined && (
-                <Text style={{ color: colors.muted }}>
-                  Đến lúc {new Date(live.state.eta).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}
-                </Text>
-              )}
+              <Text style={{ color: colors.muted }}>{background.ownsLocation ? 'GPS nền' : simulation.enabled ? 'Mô phỏng GPS' : 'GPS tiền cảnh'}</Text>
+              {live.state.current?.street && <Text style={{ color: colors.muted }}>Đường hiện tại · {live.state.current.street}</Text>}
               {background.ownsLocation && background.outcome && (
                 <Text style={{ color: colors.muted }}>{background.outcome.label} · {background.outcome.accepted ? 'iOS đã chấp nhận' : 'Gửi thông báo thất bại'}</Text>
               )}
@@ -371,15 +379,6 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
   );
 }
 
-function NavigationStat({ colors, label, value }: { colors: Palette; label: string; value: string }) {
-  return (
-    <View style={[styles.stat, { backgroundColor: colors.raised }]}>
-      <Text style={{ color: colors.muted, fontSize: type.caption }}>{label}</Text>
-      <Text style={[styles.statValue, { color: colors.text }]}>{value}</Text>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   controls: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: spacing.sm },
@@ -393,7 +392,4 @@ const styles = StyleSheet.create({
   routeTime: { fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'] },
   routeDistance: { fontSize: type.body, fontWeight: '600' },
   warning: { flexDirection: 'row', gap: spacing.sm, padding: spacing.sm, borderRadius: radius.sm },
-  stats: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  stat: { flexGrow: 1, padding: spacing.sm, gap: spacing.xs, borderRadius: radius.sm },
-  statValue: { fontSize: type.label, fontWeight: '800', fontVariant: ['tabular-nums'] },
 });

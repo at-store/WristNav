@@ -1,5 +1,13 @@
 export type SheetSnap = 0 | 1 | 2;
 export const sheetLabels = ['Thu gọn', 'Trung bình', 'Mở rộng'] as const;
+export const compactHandleHeight = 32;
+
+export function liveSheetHeights(height: number, fixed: number, details: number, topOverlay: number): [number, number, number] {
+  const collapsed = fixed + compactHandleHeight + 2;
+  const room = Math.max(0, Math.floor(height - topOverlay - 82 - collapsed));
+  const extra = Math.min(room, details);
+  return [collapsed, collapsed + Math.ceil(extra / 2), collapsed + extra];
+}
 
 export function sheetHeights(height: number, footer: number, topOverlay: number): [number, number, number] {
   const floor = Math.min(height * 0.66, footer + 72);

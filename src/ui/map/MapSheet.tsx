@@ -3,9 +3,10 @@ import { Animated, PanResponder, Pressable, ScrollView, StyleSheet, View } from 
 
 import { useReduceMotion } from '../../hooks/useAppearance';
 import { radius, spacing, type Palette } from '../theme';
-import { nextSheetSnap, sheetLabels, type SheetSnap } from './sheetLayout';
+import { compactHandleHeight, nextSheetSnap, sheetLabels, type SheetSnap } from './sheetLayout';
 
-export function MapSheet({ colors, snap, setSnap, heights, onFooterHeight, footer, children }: {
+export function MapSheet({ colors, snap, setSnap, heights, onFooterHeight, footer, children, compact,
+  summary, onSummaryHeight, onDetailsHeight }: {
   colors: Palette;
   snap: SheetSnap;
   setSnap: (snap: SheetSnap) => void;
@@ -13,6 +14,10 @@ export function MapSheet({ colors, snap, setSnap, heights, onFooterHeight, foote
   onFooterHeight: (height: number) => void;
   footer: ReactNode;
   children: ReactNode;
+  compact?: boolean;
+  summary?: ReactNode;
+  onSummaryHeight?: (height: number) => void;
+  onDetailsHeight?: (height: number) => void;
 }) {
   const reduced = useReduceMotion();
   const [animated] = useState(() => new Animated.Value(0));
@@ -50,12 +55,17 @@ export function MapSheet({ colors, snap, setSnap, heights, onFooterHeight, foote
           accessibilityActions={[{ name: 'increment', label: 'Mở rộng' }, { name: 'decrement', label: 'Thu gọn' }]}
           onAccessibilityAction={({ nativeEvent }) => setSnap(nextSheetSnap(snap, nativeEvent.actionName === 'increment' ? -40 : 40))}
           onPress={() => setSnap(snap === 2 ? 0 : snap === 0 ? 1 : 2)}
-          style={styles.handleTarget}
+          style={[styles.handleTarget, compact && styles.compactHandle]}
         >
           <View style={[styles.handle, { backgroundColor: colors.muted }]} />
         </Pressable>
       </View>
-      <ScrollView keyboardShouldPersistTaps="handled" style={styles.body} contentContainerStyle={styles.content}>
+      {summary && <View onLayout={({ nativeEvent }) => onSummaryHeight?.(nativeEvent.layout.height)}>{summary}</View>}
+      <ScrollView keyboardShouldPersistTaps="handled" style={styles.body}
+        accessibilityElementsHidden={compact && snap === 0}
+        importantForAccessibility={compact && snap === 0 ? 'no-hide-descendants' : 'auto'}
+        onContentSizeChange={onDetailsHeight ? (_, measured) => onDetailsHeight(measured) : undefined}
+        contentContainerStyle={[styles.content, compact && styles.compactContent]}>
         {children}
       </ScrollView>
       <View onLayout={({ nativeEvent }) => onFooterHeight(nativeEvent.layout.height)} style={footer ? [styles.footer, { borderColor: colors.line }] : undefined}>
@@ -69,8 +79,10 @@ const styles = StyleSheet.create({
   sheet: { position: 'absolute', bottom: 0, left: 0, right: 0, borderTopLeftRadius: radius.xl, borderTopRightRadius: radius.xl,
     borderWidth: 1, borderBottomWidth: 0, overflow: 'hidden' },
   handleTarget: { height: 44, alignItems: 'center', justifyContent: 'center' },
+  compactHandle: { height: compactHandleHeight },
   handle: { width: 34, height: 4, borderRadius: radius.pill, opacity: 0.55 },
   body: { flex: 1 },
   content: { paddingHorizontal: spacing.lg, paddingBottom: spacing.md, gap: spacing.md },
+  compactContent: { paddingBottom: 0, gap: spacing.xs },
   footer: { paddingHorizontal: spacing.lg, paddingVertical: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth },
 });

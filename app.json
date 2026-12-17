@@ -2,11 +2,11 @@
   "expo": {
     "name": "WristNav",
     "slug": "wristnav",
-    "version": "0.3.3",
+    "version": "0.3.4",
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.hoangpixel.wristnav",
-      "buildNumber": "4"
+      "buildNumber": "5"
     },
     "platforms": [
       "ios"

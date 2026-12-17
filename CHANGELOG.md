@@ -1,5 +1,12 @@
 # Lịch sử thay đổi
 
+## 0.3.4
+
+- Làm nổi bật vị trí GPS, hiện mũi tên khi có đủ tốc độ và hướng đáng tin cậy. Đổi ghim điểm đến sang màu đỏ với callout tên và địa chỉ, dùng ghim cam cho điểm trung gian.
+- Thu gọn bảng dẫn đường, tăng cỡ số quãng đường, thời gian dự kiến và tốc độ. Hiển thị giờ đến dự kiến khi có dữ liệu tin cậy.
+- Giữ quãng đường và thời gian cuối trong engine khi tạm dừng. Chờ mẫu GPS mới khi tiếp tục và hiển thị rõ khi thiếu dữ liệu.
+- Tăng iOS build number lên 5. Kiểm tra cấu hình unsigned Release IPA và giữ quy trình cài AltStore Classic trên Windows.
+
 ## 0.3.3
 
 - Làm mới bản đồ, tìm kiếm, chọn tuyến và dẫn đường. Thêm bảng lộ trình kéo ba mức và icon Lucide.

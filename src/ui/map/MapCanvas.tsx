@@ -9,6 +9,7 @@ import type { RoutePreview } from '../../services/routePlanning';
 import { automaticFrame, detailRegion, framePoints, mapInsets, type CameraHistory } from './camera';
 import type { Palette } from '../theme';
 import { IconButton } from '../components';
+import { PlaceArtwork, PositionArtwork } from './MapMarkerArtwork';
 
 // Overview of Vietnam before obtaining a real device location.
 const initialRegion = { latitude: 16.1, longitude: 106.1, latitudeDelta: 15, longitudeDelta: 12 };
@@ -18,6 +19,8 @@ type Props = {
   colors: Palette;
   darkMode: boolean;
   fix?: LocationFix;
+  freshFix: boolean;
+  bearing?: number;
   destination?: Destination;
   route?: RoutePreview;
   routes?: RoutePreview[];
@@ -33,11 +36,13 @@ type Props = {
   live: boolean;
 };
 
-export function MapCanvas({ active, colors, darkMode, fix, destination, route, routes, via, onSelectRoute, onPin,
+export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, destination, route, routes, via, onSelectRoute, onPin,
   onPan, onLocate, mapRef: map, sheetHeight, overlayHeight, reducedMotion, live }: Props) {
   const framed = useRef<CameraHistory>({ framed: false });
   const [height, setHeight] = useState(0);
   const [ready, setReady] = useState(false);
+  const [mapBearing, setMapBearing] = useState(0);
+  const cameraRead = useRef(0);
   const lastSheet = useRef<number | undefined>(undefined);
 
   useEffect(() => {
@@ -73,6 +78,12 @@ export function MapCanvas({ active, colors, darkMode, fix, destination, route, r
         legalLabelInsets={{ bottom: sheetHeight + 5, top: 0, left: 6, right: 0 }}
         compassOffset={{ x: -10, y: overlayHeight + 4 }}
         showsMyLocationButton={false}
+        onRegionChangeComplete={() => {
+          const read = ++cameraRead.current;
+          void map.current?.getCamera().then(({ heading }) => {
+            if (read === cameraRead.current && Number.isFinite(heading)) setMapBearing(heading);
+          }).catch(() => undefined);
+        }}
         onPanDrag={onPan}
         onLongPress={onPin ? (event) => onPin(event.nativeEvent.coordinate) : undefined}
       >
@@ -85,15 +96,22 @@ export function MapCanvas({ active, colors, darkMode, fix, destination, route, r
           <Polyline key={`selected-${index}`} coordinates={path} strokeColor={colors.route} strokeWidth={7}
             tappable={Boolean(onSelectRoute)} onPress={onSelectRoute && routes ? () => onSelectRoute(routes.indexOf(route)) : undefined} />
         ))}
-        {ready && via && <Marker key="via" coordinate={via} title="Điểm trung gian" pinColor="#BE790D" />}
+        {ready && via && <Marker key="via" identifier="via" coordinate={via} title="Điểm trung gian"
+          anchor={{ x: 0.5, y: 1 }} centerOffset={{ x: 0, y: -16 }} displayPriority="required" zIndex={20}>
+          <PlaceArtwork via />
+        </Marker>}
         {ready && fix && (
-          <Marker key="gps" identifier="gps" coordinate={fix.coordinate} title="Vị trí của bạn" anchor={{ x: 0.5, y: 0.5 }} centerOffset={{ x: 0, y: 0 }}>
-            <View style={[styles.locationDot, { backgroundColor: colors.gps }]} />
+          <Marker key="gps" identifier="gps" coordinate={fix.coordinate}
+            title={freshFix ? 'Vị trí của bạn' : 'Vị trí GPS gần nhất'} anchor={{ x: 0.5, y: 0.5 }}
+            centerOffset={{ x: 0, y: 0 }} displayPriority="required" zIndex={30}>
+            <PositionArtwork colors={colors} heading={bearing === undefined ? undefined : bearing - mapBearing} stale={!freshFix} />
           </Marker>
         )}
-        {ready && destination && <Marker key={destination.id} identifier={destination.id}
+        {ready && destination && <Marker key={`destination:${destination.id}`} identifier={`destination:${destination.id}`}
           coordinate={destination.coordinate} title={destination.label} description={destination.address}
-          pinColor={colors.pin} useLegacyPinView displayPriority="required" zIndex={1000} />}
+          anchor={{ x: 0.5, y: 1 }} centerOffset={{ x: 0, y: -20 }} displayPriority="required" zIndex={40}>
+          <PlaceArtwork />
+        </Marker>}
       </MapView>
 
       <View style={[styles.locate, { bottom: sheetHeight + 14 }]}>
@@ -107,7 +125,6 @@ export function MapCanvas({ active, colors, darkMode, fix, destination, route, r
 }
 
 const styles = StyleSheet.create({
-  locationDot: { width: 19, height: 19, borderRadius: 10, borderWidth: 3, borderColor: '#FFF' },
   locate: {
     position: 'absolute', right: 14, borderRadius: 16,
     boxShadow: '0 3px 12px rgba(16, 37, 27, 0.18)',
