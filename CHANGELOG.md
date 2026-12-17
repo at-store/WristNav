@@ -1,5 +1,11 @@
 # Lịch sử thay đổi
 
+## 0.3.4.2
+
+- Sửa thứ tự hiển thị polyline trên Apple Maps khi đổi tuyến hoặc theme. Tuyến đang chọn có nét xanh 8 pt và viền tương phản, tuyến thay thế có nét xám 5 pt ở phần đường riêng.
+- Cắt đoạn dùng chung khỏi nét xám ở lớp bản đồ. Tuyến gốc vẫn được dùng để dẫn đường và tính lại. Chọn trên bản đồ đồng bộ với danh sách.
+- Tăng iOS build number lên 7.
+
 ## 0.3.4.1
 
 - Giữ phiên dẫn đường và hàng đợi thông báo khi chuyển tab hoặc đổi giao diện. Camera và tìm kiếm chỉ hoạt động khi tab Bản đồ hiển thị.

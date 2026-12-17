@@ -26,6 +26,10 @@ for (const [name, colors] of Object.entries(palettes)) {
   test(`${name} mode keeps the white GPS glyph distinct from its blue marker`, () => {
     assert.ok(1.05 / (luminance(colors.gps) + 0.05) >= 3);
   });
+  test(`${name} mode keeps the selected route distinct from its outline`, () => {
+    const [dark, light] = [luminance(colors.route), luminance(colors.routeOutline)].sort((a, b) => a - b);
+    assert.ok((light + 0.05) / (dark + 0.05) >= 4.5);
+  });
 }
 
 test('manual light and dark override the system and persisted system mode follows iOS', () => {

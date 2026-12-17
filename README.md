@@ -1,10 +1,14 @@
-# WristNav v0.3.4.1
+# WristNav v0.3.4.2
 
-Hotfix này giữ phiên dẫn đường, GPS hoặc mô phỏng, ETA và thông báo khi chuyển giữa **Bản đồ**, **Đồng hồ** và **Cài đặt**, kể cả lúc đổi giao diện. Trong Expo Go, khi ứng dụng xuống nền, phiên tiền cảnh tạm dừng và cần bấm **Tiếp tục** sau khi quay lại. Bản iOS độc lập tiếp tục dẫn đường nền nếu phiên đã bật GPS nền và được cấp quyền **Luôn luôn**.
+Tuyến được chọn trên Apple Maps hiển thị màu xanh với nét 8 pt và viền theo theme. Tuyến thay thế hiện màu xám với nét 5 pt ở phần đường riêng. Các đoạn đường chung chỉ tô xanh theo tuyến đã chọn. Chạm phần đường riêng hoặc chọn trong danh sách để đổi tuyến. Khi dẫn đường, bản đồ chỉ hiển thị tuyến đang dùng.
+
+Để kiểm tra trên iPhone, tính tuyến có hai hoặc ba phương án chung một đoạn đường. Chạm luân phiên trên bản đồ và danh sách, đổi giữa Sáng và Tối, rồi bắt đầu dẫn đường và thử mô phỏng lệch tuyến. Kiểm tra đường xanh liền mạch, tuyến đang chọn khớp với danh sách và tuyến tính lại xuất hiện khi hoàn tất.
+
+Từ V0.3.4.1, WristNav giữ phiên dẫn đường, GPS hoặc mô phỏng, ETA và thông báo khi chuyển giữa **Bản đồ**, **Đồng hồ** và **Cài đặt**, kể cả lúc đổi giao diện. Trong Expo Go, khi ứng dụng xuống nền, phiên tiền cảnh tạm dừng và cần bấm **Tiếp tục** sau khi quay lại. Bản iOS độc lập tiếp tục dẫn đường nền nếu phiên đã bật GPS nền và được cấp quyền **Luôn luôn**.
 
 Để kiểm tra hotfix, bắt đầu một tuyến, ghi lại thời gian còn lại, rồi mở **Cài đặt** và đổi lần lượt **Sáng**, **Tối**, **Hệ thống**. Chuyển qua **Đồng hồ** và trở lại **Bản đồ**. Xác nhận tuyến đã chọn vẫn còn, tiến độ tiếp tục cập nhật và chỉ dẫn không gửi lại từ đầu. Thử cả GPS thật và mô phỏng. Lặp lại sau khi bấm **Tạm dừng** để xác nhận cần thao tác **Tiếp tục**. Sau đó đưa Expo Go xuống nền và kiểm tra hành vi tạm dừng.
 
-Màn hình **Cài đặt** hiển thị `0.3.4.1`. Metadata iOS dùng phiên bản `0.3.4` và build `6`. [Định dạng phiên bản iOS](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring)
+Màn hình **Cài đặt** hiển thị `0.3.4.2`. Metadata iOS dùng phiên bản `0.3.4` và build `7`. [Định dạng phiên bản iOS](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring)
 
 Trên bản đồ, vòng xanh đánh dấu vị trí GPS. Mũi tên chỉ xuất hiện khi mẫu GPS còn mới, đủ chính xác và cho thấy người dùng đang di chuyển với hướng hợp lệ. Khi đứng yên, marker là chấm xanh. Nếu vị trí cuối vẫn còn khi tín hiệu yếu, marker mờ đi. Ghim đỏ mở tên và địa chỉ khi chạm. Ghim cam đánh dấu điểm trung gian.
 

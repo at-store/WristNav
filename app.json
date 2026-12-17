@@ -6,13 +6,13 @@
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.hoangpixel.wristnav",
-      "buildNumber": "6"
+      "buildNumber": "7"
     },
     "platforms": [
       "ios"
     ],
     "userInterfaceStyle": "automatic",
-    "extra": { "releaseVersion": "0.3.4.1" },
+    "extra": { "releaseVersion": "0.3.4.2" },
     "plugins": [
       [
         "expo-location",
