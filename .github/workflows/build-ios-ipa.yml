@@ -56,7 +56,10 @@ jobs:
       - name: Build Release for physical iPhone
         run: |
           set -euo pipefail
-          xcodebuild -workspace ios/WristNav.xcworkspace -scheme WristNav +            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' +            -derivedDataPath "$RUNNER_TEMP/wristnav-build" +            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+          xcodebuild -workspace ios/WristNav.xcworkspace -scheme WristNav \
+            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/wristnav-build" \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
       - name: Verify and package unsigned IPA
         run: |
           set -euo pipefail
