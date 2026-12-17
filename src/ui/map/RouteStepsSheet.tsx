@@ -8,6 +8,7 @@ import type { PlannedRoute, RouteStep } from '../../types/route';
 import { Action, SectionTitle } from '../components';
 import { formatDistance, formatDuration, stepAction, stepDetail, stepNotification } from '../routeInstructions';
 import type { Palette } from '../theme';
+import { useReduceMotion } from '../../hooks/useAppearance';
 
 export function RouteStepsSheet({ colors, route, notifications, onClose }: {
   colors: Palette;
@@ -16,6 +17,7 @@ export function RouteStepsSheet({ colors, route, notifications, onClose }: {
   onClose: () => void;
 }) {
   const [feedback, setFeedback] = useState<NotificationLogEntry>();
+  const reduced = useReduceMotion();
 
   async function sendStep(step: RouteStep, index: number) {
     const result = await notifications.send(stepNotification(step, index));
@@ -23,7 +25,7 @@ export function RouteStepsSheet({ colors, route, notifications, onClose }: {
   }
 
   return (
-    <Modal animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <Modal animationType={reduced ? 'none' : 'slide'} presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={[styles.sheet, { backgroundColor: colors.background }]}>
         <View style={[styles.header, { borderColor: colors.line }]}>
           <View style={styles.headerText}>

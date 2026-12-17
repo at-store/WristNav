@@ -1,5 +1,31 @@
 # Lịch sử thay đổi
 
+## 0.3.4.2
+
+- Sửa thứ tự hiển thị polyline trên Apple Maps khi đổi tuyến hoặc theme. Tuyến đang chọn có nét xanh 8 pt và viền tương phản, tuyến thay thế có nét xám 5 pt ở phần đường riêng.
+- Cắt đoạn dùng chung khỏi nét xám ở lớp bản đồ. Tuyến gốc vẫn được dùng để dẫn đường và tính lại. Chọn trên bản đồ đồng bộ với danh sách.
+- Tăng iOS build number lên 7.
+
+## 0.3.4.1
+
+- Giữ phiên dẫn đường và hàng đợi thông báo khi chuyển tab hoặc đổi giao diện. Camera và tìm kiếm chỉ hoạt động khi tab Bản đồ hiển thị.
+- Tách trạng thái ứng dụng khỏi trạng thái tab. Expo Go vẫn tạm dừng khi xuống nền. Phiên GPS nền trên iOS độc lập vẫn dùng tác vụ riêng đã được cấp quyền vị trí.
+- Phiên đã tạm dừng cần người dùng bấm Tiếp tục. Tăng iOS build number lên 6.
+
+## 0.3.4
+
+- Làm nổi bật vị trí GPS, hiện mũi tên khi có đủ tốc độ và hướng đáng tin cậy. Đổi ghim điểm đến sang màu đỏ với callout tên và địa chỉ, dùng ghim cam cho điểm trung gian.
+- Thu gọn bảng dẫn đường, tăng cỡ số quãng đường, thời gian dự kiến và tốc độ. Hiển thị giờ đến dự kiến khi có dữ liệu tin cậy.
+- Giữ quãng đường và thời gian cuối trong engine khi tạm dừng. Chờ mẫu GPS mới khi tiếp tục và hiển thị rõ khi thiếu dữ liệu.
+- Tăng iOS build number lên 5. Kiểm tra cấu hình unsigned Release IPA và giữ quy trình cài AltStore Classic trên Windows.
+
+## 0.3.3
+
+- Làm mới bản đồ, tìm kiếm, chọn tuyến và dẫn đường. Thêm bảng lộ trình kéo ba mức và icon Lucide.
+- Thêm chế độ Tối mặc định, Sáng và Hệ thống. Lưu lựa chọn bằng AsyncStorage và áp dụng ngay trên các màn hình.
+- Thiết kế lại tab Đồng hồ và Cài đặt. Thêm xem trước chỉ dẫn, nhật ký mở rộng, điều khiển giao diện và chẩn đoán.
+- Sửa cú pháp Bash của lệnh xcodebuild trong workflow IPA thủ công.
+
 ## 0.3.2
 
 - Cấu hình ứng dụng iOS độc lập với bundle ID `com.hoangpixel.wristnav`, biểu tượng và màn hình khởi động.

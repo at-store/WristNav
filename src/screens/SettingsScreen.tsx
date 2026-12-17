@@ -1,17 +1,28 @@
-import { useState } from 'react';
-import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
-import { canUseBackgroundLocation, isExpoGo } from '../services/backgroundLocation';
+import { useState, useSyncExternalStore } from 'react';
+import { Activity, Bell, Compass, ExternalLink, KeyRound, Layers, LocateFixed, Monitor, Moon, Sun } from '../ui/icons';
+import { Linking, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+
+import { backgroundSession, canUseBackgroundLocation, isExpoGo } from '../services/backgroundLocation';
 import type { Simulation } from '../services/gpsSimulator';
 import type { NotificationMode } from '../services/navigation';
 import { notificationModes } from '../services/navigationNotifications';
-
 import { routingEndpoint } from '../services/routing/valhalla';
-import { Action, SectionTitle } from '../ui/components';
-import type { Palette } from '../ui/theme';
+import { Action, ChoiceGroup, Panel, ScreenScroll, SettingRow } from '../ui/components';
+import { Dialog } from '../ui/Dialog';
+import { radius, spacing, type Palette, type ThemePreference } from '../ui/theme';
+import Constants from 'expo-constants';
 
-export function SettingsScreen({ colors, simulation, setSimulation, keepAwake, setKeepAwake, notificationMode, setNotificationMode,
-  geoapifyConfigured, updateGeoapifyKey }: {
+const themeOptions = [{ value: 'dark', label: 'Tối' }, { value: 'light', label: 'Sáng' },
+  { value: 'system', label: 'Hệ thống' }] as const;
+const simulationModes = [{ value: 'normal', label: 'Dọc tuyến' }, { value: 'offRoute', label: 'Lệch tuyến' },
+  { value: 'noise', label: 'GPS nhiễu' }, { value: 'lost', label: 'Mất GPS' }] as const;
+const speeds = [12, 36, 60].map((value) => ({ value, label: `${value} km/h` }));
+
+export function SettingsScreen({ colors, darkMode, simulation, setSimulation, keepAwake, setKeepAwake, notificationMode,
+  setNotificationMode, geoapifyConfigured, updateGeoapifyKey, appearance, setAppearance, biasAllowed, setBiasAllowed,
+  preferBackground, setPreferBackground }: {
   colors: Palette;
+  darkMode: boolean;
   simulation: Simulation;
   setSimulation: (value: Simulation) => void;
   keepAwake: boolean;
@@ -20,97 +31,116 @@ export function SettingsScreen({ colors, simulation, setSimulation, keepAwake, s
   setNotificationMode: (value: NotificationMode) => void;
   geoapifyConfigured: boolean;
   updateGeoapifyKey: (value: string) => Promise<void>;
+  appearance: ThemePreference;
+  setAppearance: (mode: ThemePreference) => void;
+  biasAllowed: boolean;
+  setBiasAllowed: (value: boolean) => void;
+  preferBackground: boolean;
+  setPreferBackground: (value: boolean) => void;
 }) {
   const [keyInput, setKeyInput] = useState('');
   const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string>();
+  const [details, setDetails] = useState<'diagnostics' | 'licenses'>();
+  const background = useSyncExternalStore(backgroundSession.subscribe, backgroundSession.snapshot);
+
   async function saveKey(value: string) {
     setSaving(true);
+    setMessage(undefined);
     try {
       await updateGeoapifyKey(value);
       setKeyInput('');
     } catch {
-      Alert.alert('Không lưu được API key');
+      setMessage('Không lưu được API key. Hãy thử lại.');
     } finally {
       setSaving(false);
     }
   }
+
+  function openURL(url: string) {
+    void Linking.openURL(url).catch(() => setMessage('Không mở được liên kết.'));
+  }
+
+  const releaseVersion = Constants.expoConfig?.extra?.releaseVersion;
+  const version = typeof releaseVersion === 'string' ? releaseVersion : Constants.expoConfig?.version ?? '0.3.4';
+  const themeIcon = appearance === 'system' ? Monitor : darkMode ? Moon : Sun;
+
   return (
-    <ScrollView contentContainerStyle={styles.page}>
-      <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Cài đặt</Text>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-        <SectionTitle colors={colors}>Dẫn đường</SectionTitle>
-        <Text style={{ color: colors.text }}>Giữ màn hình sáng trong phiên dẫn đường</Text>
-        <Switch accessibilityLabel="Giữ màn hình sáng" value={keepAwake} onValueChange={setKeepAwake} />
-        <Text style={{ color: colors.muted }}>{isExpoGo ? 'Expo Go · Chỉ dẫn đường ở tiền cảnh.' : 'WristNav độc lập · Có thể bật GPS nền khi bắt đầu dẫn đường.'}</Text>
-        <Text style={{ color: colors.text }}>Mức thông báo chỉ đường</Text>
-        <View style={styles.buttons}>
-          {notificationModes.map(({ value, label }) => <Action key={value} label={label} colors={colors}
-            disabled={value === notificationMode} onPress={() => setNotificationMode(value)} />)}
-        </View>
-      </View>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-        <SectionTitle colors={colors}>Mô phỏng GPS</SectionTitle>
-        <Switch accessibilityLabel="Mô phỏng GPS" value={simulation.enabled}
-          onValueChange={(enabled) => setSimulation({ ...simulation, enabled })} />
-        {simulation.enabled && <>
-          <Text style={{ color: colors.text }}>{simulation.kmh} km/h</Text>
+    <ScreenScroll title="Cài đặt" colors={colors}>
+      <Panel title="Dẫn đường" colors={colors}>
+        <SettingRow icon={Bell} label="Mức thông báo" colors={colors} />
+        <ChoiceGroup label="Mức thông báo" choices={notificationModes} value={notificationMode} onSelect={setNotificationMode} colors={colors} />
+        <SettingRow icon={Sun} label="Giữ màn hình sáng" colors={colors} control={
+          <Switch accessibilityLabel="Giữ màn hình sáng" value={keepAwake} onValueChange={setKeepAwake} trackColor={{ true: colors.accent }} />
+        } />
+        <SettingRow icon={Compass} label="Ưu tiên GPS nền" detail={isExpoGo ? 'Chỉ có trong bản iOS độc lập' : 'Xếp GPS nền lên đầu khi bắt đầu một phiên mới'}
+          colors={colors} control={<Switch accessibilityLabel="Ưu tiên GPS nền" disabled={!canUseBackgroundLocation}
+            value={preferBackground} onValueChange={setPreferBackground} trackColor={{ true: colors.accent }} />} />
+        <SettingRow icon={LocateFixed} label="Ưu tiên tìm gần tôi" detail="Gửi vị trí hiện tại để Geoapify xếp hạng kết quả" colors={colors}
+          control={<Switch accessibilityLabel="Ưu tiên tìm gần tôi" value={biasAllowed} onValueChange={setBiasAllowed} trackColor={{ true: colors.accent }} />} />
+      </Panel>
+      <Panel title="Giao diện" colors={colors}>
+        <SettingRow icon={themeIcon} label="Chế độ màu" colors={colors} />
+        <ChoiceGroup label="Giao diện" choices={themeOptions} value={appearance} onSelect={setAppearance} colors={colors} />
+      </Panel>
+      <Panel title="Dịch vụ bản đồ" colors={colors}>
+        <SettingRow icon={KeyRound} label="Geoapify API Key"
+          detail={geoapifyConfigured ? 'Đã cấu hình' : isExpoGo ? 'Chưa cấu hình trong môi trường Expo Go' : 'Chưa có key. Đang dùng tìm địa chỉ iOS'}
+          colors={colors} />
+        {canUseBackgroundLocation && <>
+          <TextInput accessibilityLabel="Geoapify API key" placeholder="Nhập key mới" placeholderTextColor={colors.muted}
+            keyboardAppearance={darkMode ? 'dark' : 'light'}
+            secureTextEntry autoCapitalize="none" autoCorrect={false} value={keyInput} onChangeText={setKeyInput}
+            style={[styles.input, { color: colors.text, borderColor: colors.line, backgroundColor: colors.raised }]} />
           <View style={styles.buttons}>
-            {[12, 36, 60].map((kmh) => <Action key={kmh} label={`${kmh} km/h`} colors={colors}
-              disabled={kmh === simulation.kmh} onPress={() => setSimulation({ ...simulation, kmh })} />)}
+            <Action label="Lưu key" variant="primary" colors={colors} disabled={saving || !keyInput.trim()} onPress={() => void saveKey(keyInput)} />
+            <Action label="Xóa key" colors={colors} disabled={saving || !geoapifyConfigured} onPress={() => void saveKey('')} />
           </View>
-          <View style={styles.buttons}>
-            {([['normal', 'Dọc tuyến'], ['offRoute', 'Lệch tuyến'], ['noise', 'GPS nhiễu'], ['lost', 'Mất GPS']] as const)
-              .map(([mode, label]) => <Action key={mode} label={label} colors={colors}
-                disabled={mode === simulation.mode} onPress={() => setSimulation({ ...simulation, mode })} />)}
-          </View>
-          <Text style={{ color: colors.muted }}>Quay lại Bản đồ và bấm Tiếp tục sau khi chỉnh mô phỏng.</Text>
         </>}
-      </View>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-        <SectionTitle colors={colors}>Quyền iPhone</SectionTitle>
-        <Text style={[styles.body, { color: colors.muted }]}>
-          Expo Go quản lý quyền vị trí khi dùng ứng dụng và quyền thông báo trong Cài đặt iOS.
-        </Text>
-        <View style={styles.action}>
-          <Action label="Mở Cài đặt iOS" disabled={false} colors={colors} onPress={() => {
-            void Linking.openSettings().catch(() => Alert.alert('Không mở được Cài đặt iOS'));
-          }} />
-        </View>
-      </View>
-      <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-        <SectionTitle colors={colors}>Định tuyến Valhalla</SectionTitle>
-        <Text style={[styles.body, { color: colors.muted }]}>Profile xe máy · Dữ liệu OpenStreetMap</Text>
-        <Text selectable style={[styles.endpoint, { color: colors.accent }]}>{routingEndpoint}</Text>
-        <Text style={[styles.body, { color: colors.muted }]}>
-          Khi bạn tính tuyến, điểm đi và điểm đến được gửi đến máy chủ trên. Máy chủ demo chỉ dành cho thử nghiệm cá nhân.
-        </Text>
-        <Text style={[styles.body, { color: colors.muted }]}>
-          Thời gian dự kiến và hạn chế xe máy phụ thuộc dữ liệu bản đồ. Hãy tuân theo biển báo, hạn chế và giao thông thực tế.
-        </Text>
-      </View>
-      {canUseBackgroundLocation && <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
-        <SectionTitle colors={colors}>Geoapify</SectionTitle>
-        <Text style={{ color: colors.muted }}>{geoapifyConfigured ? 'Đã lưu key trên iPhone này.' : 'Chưa có key. WristNav dùng dịch vụ tìm địa chỉ của iOS.'}</Text>
-        <TextInput accessibilityLabel="Geoapify API key" placeholder="Nhập key mới" placeholderTextColor={colors.muted}
-          secureTextEntry autoCapitalize="none" autoCorrect={false} value={keyInput} onChangeText={setKeyInput}
-          style={[styles.keyInput, { color: colors.text, borderColor: colors.line }]} />
-        <View style={styles.buttons}>
-          <Action label="Lưu key" colors={colors} disabled={saving || !keyInput.trim()} onPress={() => void saveKey(keyInput)} />
-          <Action label="Xóa key" colors={colors} disabled={saving || !geoapifyConfigured} onPress={() => void saveKey('')} />
-        </View>
-      </View>}
-      <Text style={[styles.body, { color: colors.muted }]}>WristNav 0.3.2</Text>
-    </ScrollView>
+        <SettingRow icon={Layers} label="Valhalla" detail="Định tuyến xe máy · OpenStreetMap" colors={colors} />
+        {message && <Text accessibilityLiveRegion="polite" style={{ color: colors.danger }}>{message}</Text>}
+      </Panel>
+      <Panel title="Công cụ phát triển" colors={colors}>
+        <SettingRow icon={Activity} label="Mô phỏng GPS" colors={colors} control={
+          <Switch accessibilityLabel="Mô phỏng GPS" value={simulation.enabled} trackColor={{ true: colors.accent }}
+            onValueChange={(enabled) => setSimulation({ ...simulation, enabled })} />
+        } />
+        {simulation.enabled && <>
+          <ChoiceGroup label="Tốc độ mô phỏng" choices={speeds} value={simulation.kmh}
+            onSelect={(kmh) => setSimulation({ ...simulation, kmh })} colors={colors} />
+          <ChoiceGroup label="Tín hiệu GPS mô phỏng" choices={simulationModes} value={simulation.mode}
+            onSelect={(mode) => setSimulation({ ...simulation, mode })} colors={colors} />
+          <Text style={{ color: colors.muted }}>Quay lại Bản đồ để bắt đầu hoặc tiếp tục dẫn đường.</Text>
+        </>}
+        <Action label="Chẩn đoán ứng dụng" colors={colors} onPress={() => setDetails('diagnostics')} />
+      </Panel>
+      <Panel title="Thông tin" colors={colors}>
+        <SettingRow icon={Compass} label={`WristNav ${version}`} colors={colors} />
+        <Action icon={ExternalLink} label="GitHub" colors={colors} onPress={() => openURL('https://github.com/hoangpixel/WristNav')} />
+        <Action label="Nguồn dữ liệu và giấy phép" colors={colors} onPress={() => setDetails('licenses')} />
+      </Panel>
+      {details && <Dialog title={details === 'diagnostics' ? 'Chẩn đoán ứng dụng' : 'Nguồn dữ liệu và giấy phép'}
+        colors={colors} onClose={() => setDetails(undefined)}>
+        {details === 'diagnostics' ? <>
+          <Text style={{ color: colors.text }}>{isExpoGo ? 'Expo Go · GPS tiền cảnh' : 'WristNav iOS độc lập'}</Text>
+          <Text style={{ color: colors.muted }}>GPS nền: {background.ownsLocation ? 'Có phiên đang lưu' : 'Chưa có phiên'}</Text>
+          <Text selectable style={{ color: colors.muted }}>{routingEndpoint}</Text>
+          <Action label="Mở quyền iOS" colors={colors} onPress={() => void Linking.openSettings().catch(() => {
+            setDetails(undefined); setMessage('Không mở được Cài đặt iOS.');
+          })} />
+        </> : <>
+          <Action label="© OpenStreetMap contributors · ODbL" colors={colors} onPress={() => openURL('https://www.openstreetmap.org/copyright')} />
+          <Action label="Valhalla · MIT" colors={colors} onPress={() => openURL('https://github.com/valhalla/valhalla/blob/master/LICENSE.md')} />
+          <Action label="Lucide · ISC" colors={colors} onPress={() => openURL('https://lucide.dev/license')} />
+          <Action label="Geoapify" colors={colors} onPress={() => openURL('https://www.geoapify.com/')} />
+        </>}
+        <Action label="Đóng" colors={colors} onPress={() => setDetails(undefined)} />
+      </Dialog>}
+    </ScreenScroll>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { padding: 18, gap: 14 },
-  title: { fontSize: 30, fontWeight: '800', letterSpacing: -0.5 },
-  card: { padding: 15, borderRadius: 18, borderWidth: 1, gap: 8 },
-  body: { fontSize: 14, lineHeight: 20 },
-  endpoint: { fontSize: 13, fontWeight: '600' },
-  action: { alignSelf: 'flex-start' },
-  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
-  keyInput: { borderWidth: 1, borderRadius: 8, minHeight: 44, paddingHorizontal: 10 },
+  buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  input: { borderWidth: 1, borderRadius: radius.md, minHeight: 46, paddingHorizontal: spacing.md, fontSize: 16 },
 });

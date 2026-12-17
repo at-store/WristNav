@@ -80,6 +80,8 @@ export function createNavigation({
   let viaPending = false;
   let viaOffset: number | undefined;
   let following: Guidance | undefined;
+  let lastEstimate: Pick<NavigationState, 'remaining' | 'seconds'> = {};
+  let resumedAt = 0;
 
   function publish(value: NavigationState) {
     state = value;
@@ -93,6 +95,8 @@ export function createNavigation({
     progress = 0;
     latestTime = 0;
     lastAccepted = 0;
+    lastEstimate = {};
+    resumedAt = 0;
     offRoute = 0;
     arrival = 0;
     confirmedStep = 0;
@@ -170,7 +174,7 @@ export function createNavigation({
       loseSignal();
       return;
     }
-    if (timestamp <= latestTime) return;
+    if (timestamp <= latestTime || timestamp < resumedAt) return;
     if (latestTime && timestamp - latestTime > maxFixAgeMs) loseSignal();
     latestTime = timestamp;
 
@@ -225,6 +229,7 @@ export function createNavigation({
     following = maneuver && after && ![1, 2, 3, 4, 5, 6].includes(after.step.type)
       ? { step: after.step, meters: after.offset - maneuver.offset } : undefined;
     const seconds = geometry.length ? route.durationSeconds * remaining / geometry.length : 0;
+    lastEstimate = { remaining, seconds };
     publish({ status, route, reliable: true, remaining, seconds, eta: now() + seconds * 1000, next, speed, heading,
       current: geometry.maneuvers[confirmedStep]?.step });
     if (revision === 1 && emit('start')) return;
@@ -266,9 +271,11 @@ export function createNavigation({
       retryAt = checkpoint.retryAt;
       failures = checkpoint.failures;
       needsNewRoute = checkpoint.needsNewRoute;
+      lastEstimate = { remaining: saved.remaining, seconds: saved.seconds };
       publish({
         status: saved.status === 'rerouting' ? 'error' : saved.status,
         reliable: false, route: saved.route, remaining: saved.remaining,
+        seconds: saved.status === 'paused' ? saved.seconds : undefined,
       });
     },
     start(route: RoutePreview) {
@@ -291,11 +298,12 @@ export function createNavigation({
       arrival = 0;
       confirmations = 0;
       needsNewRoute = state.status !== 'navigating';
-      publish({ status: 'paused', route: state.route, reliable: false });
+      publish({ status: 'paused', route: state.route, reliable: false, ...lastEstimate });
     },
     resume() {
       if (state.status !== 'paused') return;
-      publish({ ...state, status: needsNewRoute ? 'error' : 'navigating' });
+      resumedAt = now();
+      publish({ route: state.route, reliable: false, status: needsNewRoute ? 'error' : 'navigating' });
     },
     end() {
       pending?.abort();

@@ -1,4 +1,26 @@
-# WristNav v0.3.2
+# WristNav v0.3.4.2
+
+Tuyến được chọn trên Apple Maps hiển thị màu xanh với nét 8 pt và viền theo theme. Tuyến thay thế hiện màu xám với nét 5 pt ở phần đường riêng. Các đoạn đường chung chỉ tô xanh theo tuyến đã chọn. Chạm phần đường riêng hoặc chọn trong danh sách để đổi tuyến. Khi dẫn đường, bản đồ chỉ hiển thị tuyến đang dùng.
+
+Để kiểm tra trên iPhone, tính tuyến có hai hoặc ba phương án chung một đoạn đường. Chạm luân phiên trên bản đồ và danh sách, đổi giữa Sáng và Tối, rồi bắt đầu dẫn đường và thử mô phỏng lệch tuyến. Kiểm tra đường xanh liền mạch, tuyến đang chọn khớp với danh sách và tuyến tính lại xuất hiện khi hoàn tất.
+
+Từ V0.3.4.1, WristNav giữ phiên dẫn đường, GPS hoặc mô phỏng, ETA và thông báo khi chuyển giữa **Bản đồ**, **Đồng hồ** và **Cài đặt**, kể cả lúc đổi giao diện. Trong Expo Go, khi ứng dụng xuống nền, phiên tiền cảnh tạm dừng và cần bấm **Tiếp tục** sau khi quay lại. Bản iOS độc lập tiếp tục dẫn đường nền nếu phiên đã bật GPS nền và được cấp quyền **Luôn luôn**.
+
+Để kiểm tra hotfix, bắt đầu một tuyến, ghi lại thời gian còn lại, rồi mở **Cài đặt** và đổi lần lượt **Sáng**, **Tối**, **Hệ thống**. Chuyển qua **Đồng hồ** và trở lại **Bản đồ**. Xác nhận tuyến đã chọn vẫn còn, tiến độ tiếp tục cập nhật và chỉ dẫn không gửi lại từ đầu. Thử cả GPS thật và mô phỏng. Lặp lại sau khi bấm **Tạm dừng** để xác nhận cần thao tác **Tiếp tục**. Sau đó đưa Expo Go xuống nền và kiểm tra hành vi tạm dừng.
+
+Màn hình **Cài đặt** hiển thị `0.3.4.2`. Metadata iOS dùng phiên bản `0.3.4` và build `7`. [Định dạng phiên bản iOS](https://developer.apple.com/documentation/bundleresources/information-property-list/cfbundleshortversionstring)
+
+Trên bản đồ, vòng xanh đánh dấu vị trí GPS. Mũi tên chỉ xuất hiện khi mẫu GPS còn mới, đủ chính xác và cho thấy người dùng đang di chuyển với hướng hợp lệ. Khi đứng yên, marker là chấm xanh. Nếu vị trí cuối vẫn còn khi tín hiệu yếu, marker mờ đi. Ghim đỏ mở tên và địa chỉ khi chạm. Ghim cam đánh dấu điểm trung gian.
+
+Bảng dẫn đường giữ quãng đường, thời gian còn lại dự kiến và tốc độ ngay cả ở mức thu gọn. Có giờ đến dự kiến khi engine có dự báo đáng tin cậy. Khi tạm dừng, bảng ghi rõ quãng đường và thời gian là số liệu lúc tạm dừng. Tốc độ để trống bằng dấu gạch ngang cho đến khi có mẫu GPS mới sau khi tiếp tục. GPS đứng yên hiển thị `0 km/h`.
+
+V0.3.3 và V0.3.4 đã được người dùng kiểm thử trên iPhone. Với hotfix, chạm ghim đỏ để mở callout, xoay và thu phóng bản đồ, kéo bảng ở cả ba mức, rồi kiểm tra nút định vị và attribution. Thử GPS đứng yên, GPS đang di chuyển, mô phỏng 12/36/60 km/h, tín hiệu nhiễu hoặc mất tín hiệu và tạm dừng/tiếp tục. Kiểm tra lại trên bản IPA đã ký sau khi có bản build đầu tiên.
+
+WristNav mở ở chế độ **Tối** khi cài mới. Trong **Cài đặt → Giao diện**, chọn **Tối**, **Sáng** hoặc **Hệ thống**. Lựa chọn lưu trên iPhone và áp dụng ngay trong phiên dẫn đường.
+
+Kéo tay nắm bảng lộ trình để thu gọn, mở ở mức trung bình hoặc mở rộng. Có thể bấm tay nắm hoặc dùng thao tác tăng/giảm của VoiceOver. Chạm tuyến trên bản đồ hoặc thẻ tuyến để chọn. Nút **Bắt đầu dẫn đường** nằm ở chân bảng. Xem bước, xem lại tuyến, điểm trung gian và tính lại nằm trong **Tùy chọn tuyến**. Bản độc lập cho chọn tiền cảnh hoặc GPS nền khi bắt đầu. Tab **Đồng hồ** có xem trước chỉ dẫn và nhật ký mở rộng.
+
+Kiểm thử trên iPhone với cả **Tối** và **Sáng**. Đổi theme khi đang dẫn đường và kiểm tra tiến độ vẫn tiếp tục. Thử bàn phím, Dynamic Type lớn, Reduce Motion, ba mức bảng và vị trí nhãn Apple Maps/OpenStreetMap trên màn hình nhỏ. Khi dẫn đường, kiểm tra thông tin rẽ và nút tạm dừng/kết thúc. Trong tab **Đồng hồ**, chạy lại bài thử gửi sau 10 giây.
 
 V0.3.2 bổ sung cấu hình bản iOS độc lập và dẫn đường nền từ v0.3.1. Người dùng đã thử v0.3.0.1 tại commit `94b9911` trên iPhone với Redmi Watch 5 Active M2351W1, Xiaomi HyperOS V2.2.111. Bản độc lập mới cần kiểm thử riêng sau khi ký bằng AltStore.
 
@@ -13,7 +35,7 @@ V0.3.2 bổ sung cấu hình bản iOS độc lập và dẫn đường nền t�
 1. Cài iTunes và iCloud từ Apple, rồi cài AltServer theo hướng dẫn Windows. Cắm iPhone qua USB, bấm Trust trên iPhone, bật đồng bộ Wi‑Fi trong iTunes nếu muốn gia hạn không dây, rồi dùng **AltServer → Install AltStore**. Dùng Apple ID miễn phí trên máy của bạn. Nếu iOS yêu cầu, tin cậy Apple ID trong **Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị**, bật **Developer Mode** trong **Quyền riêng tư & Bảo mật**, rồi xác nhận sau khi khởi động lại. [Cài AltStore Classic trên Windows](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows)
 2. Chép `WristNav.ipa` vào ứng dụng **Tệp** trên iPhone. Trong AltStore Classic, mở **My Apps → +**, chọn IPA và chờ AltServer ký rồi cài. Giữ kết nối USB hoặc để iPhone và Windows cùng mạng Wi‑Fi với AltServer trong lúc cài. Khi mở được WristNav, tắt Metro và thử tính tuyến qua kết nối Internet của iPhone. Bản Release mang theo JavaScript. Valhalla và Geoapify cần Internet khi gọi dịch vụ. [AltServer](https://faq.altstore.io/altstore-classic/altserver)
 3. Trong **Bản đồ**, cấp **Khi dùng ứng dụng**, tính tuyến rồi chọn **Bắt đầu với GPS nền**. Khi iOS hỏi, cấp **Luôn luôn**. Nếu chỉ thấy tùy chọn Khi dùng, kiểm tra **Cài đặt iOS → WristNav → Vị trí**. Chọn **Bắt đầu dẫn đường** để chạy tiền cảnh. Expo Go hỗ trợ chế độ tiền cảnh. Khi vuốt buộc đóng ứng dụng, iOS dừng GPS nền. Mở lại WristNav để kiểm tra và tiếp tục phiên đã lưu. [Expo Location SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/location/)
-4. Mở **Kiểm tra đồng hồ**, cấp quyền thông báo cho WristNav và thử gửi ngay. Bật chia sẻ thông báo hệ thống trong cài đặt Bluetooth của đồng hồ và bật thông báo trong Mi Fitness theo hướng dẫn bên dưới. Khóa iPhone trong phiên GPS nền và kiểm tra chỉ dẫn trên đồng hồ. Mở lại ứng dụng để đối chiếu tiến độ. Thử tạm dừng, kết thúc và tới đích để xác nhận GPS ngừng chạy. Nhật ký iOS chỉ xác nhận yêu cầu gửi trên điện thoại.
+4. Mở **Đồng hồ**, cấp quyền thông báo cho WristNav và thử gửi ngay. Bật chia sẻ thông báo hệ thống trong cài đặt Bluetooth của đồng hồ và bật thông báo trong Mi Fitness theo hướng dẫn bên dưới. Khóa iPhone trong phiên GPS nền và kiểm tra chỉ dẫn trên đồng hồ. Mở lại ứng dụng để đối chiếu tiến độ. Thử tạm dừng, kết thúc và tới đích để xác nhận GPS ngừng chạy. Nhật ký iOS chỉ xác nhận yêu cầu gửi trên điện thoại.
 5. Trước khi hết **7 ngày**, kết nối iPhone với AltServer và bấm **My Apps → Refresh All**. Nếu chữ ký hết hạn, thử gia hạn hoặc cài lại qua AltServer bằng cùng Apple ID. [Thời hạn và gia hạn AltStore](https://faq.altstore.io/altstore-classic/your-altstore)
 
 Trong **Cài đặt → Geoapify**, nhập key gói miễn phí hoặc xóa key để quay về tìm địa chỉ iOS. Bản độc lập lưu key trong Keychain của iPhone. Workflow tắt tải `.env` và kiểm tra biến key trước khi build. Tài khoản Apple dùng cục bộ với AltServer.
@@ -39,7 +61,7 @@ V0.3.0 dẫn đường khi iPhone đang mở WristNav ở tab Bản đồ. Engin
 3. Để thử tại nhà, bật **Mô phỏng GPS** trong Cài đặt rồi quay lại tuyến đã tính. Chọn tốc độ và bấm bắt đầu. Chế độ mô phỏng dùng tuyến đã chọn, bỏ qua GPS thật trong phiên mô phỏng và tính lại tuyến bằng provider cục bộ. Đổi chế độ sang lệch tuyến, GPS nhiễu hoặc mất GPS trong Cài đặt, rồi quay lại Bản đồ và bấm **Tiếp tục**. Chọn lại **Dọc tuyến** sau khi thử lệch tuyến. Thông báo mô phỏng có tiền tố **MÔ PHỎNG**.
 4. Kiểm tra nhật ký cho sự kiện bắt đầu, tới gần ngã rẽ, tính lại và tới đích. Trạng thái trong nhật ký xác nhận kết quả từ iOS. Quan sát riêng Redmi Watch 5 Active để xác nhận chuyển tiếp. Thử khóa máy rồi mở lại, dùng **Tiếp tục** để khôi phục dẫn đường. Có thể bật **Giữ màn hình sáng** trong Cài đặt.
 
-Expo Go hỗ trợ dẫn đường tiền cảnh cho V0.3.0. Phiên sẽ tạm dừng khi rời tab Bản đồ hoặc đưa ứng dụng ra nền. Ước tính tiến độ và phân biệt đường song song cần được thử ngoài đường trên thiết bị thật. [Tài liệu Expo Location](https://docs.expo.dev/versions/v58.0.0/sdk/location/)
+Expo Go hỗ trợ dẫn đường tiền cảnh. Kể từ V0.3.4.1, chuyển tab trong WristNav vẫn giữ phiên và chỉ khi đưa Expo Go xuống nền thì phiên mới tự tạm dừng. Ước tính tiến độ và phân biệt đường song song cần được thử ngoài đường trên thiết bị thật. [Tài liệu Expo Location](https://docs.expo.dev/versions/v58.0.0/sdk/location/)
 
 ### Phiên GPS nền trên iOS
 
