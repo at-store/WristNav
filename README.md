@@ -1,4 +1,26 @@
-# WristNav v0.3.0.1
+# WristNav v0.3.2
+
+V0.3.2 bổ sung cấu hình bản iOS độc lập và dẫn đường nền từ v0.3.1. Người dùng đã thử v0.3.0.1 tại commit `94b9911` trên iPhone với Redmi Watch 5 Active M2351W1, Xiaomi HyperOS V2.2.111. Bản độc lập mới cần kiểm thử riêng sau khi ký bằng AltStore.
+
+## Tạo IPA miễn phí bằng GitHub Actions
+
+1. Mở **Billing & licensing** trên GitHub. Kiểm tra còn ít nhất **3 USD hạn mức compute đã bao gồm** và **200 MB dung lượng artifact đã bao gồm**. Với repo riêng tư, kiểm tra ngân sách Actions chặn mọi khoản vượt hạn mức. Chỉ chạy khi đủ hai loại hạn mức và đã chặn phí phát sinh. Runner chuẩn `macos-26` có timeout 45 phút, tương đương khoảng 2,79 USD hạn mức compute theo giá hiện tại. Workflow dựa vào xác nhận của người chạy vì token của repository không đọc được số dư tài khoản. [Hạn mức Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions) · [Ngân sách GitHub](https://docs.github.com/en/billing/how-tos/set-up-budgets)
+2. Khi file workflow đã được đưa vào nhánh mặc định qua review, mở **Actions → Build unsigned iPhone IPA → Run workflow**. Chọn nhánh chứa bản cần build, bật xác nhận ngân sách và nhập hạn mức compute còn lại. GitHub yêu cầu workflow có trên nhánh mặc định để nhận `workflow_dispatch`. [Chạy workflow thủ công](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+3. Mở run thành công, tải artifact **WristNav-unsigned-ipa** và giải nén để lấy `WristNav.ipa`. Artifact giữ một ngày. Workflow dùng Node 24, Xcode từ 26.4, CocoaPods và build Release cho `iphoneos`. Nó kiểm tra executable ARM64, bundle ID, cấu hình GPS nền và `main.jsbundle` trước khi đóng gói IPA chưa ký. Nếu build lỗi, xem bước lỗi trong run. Nếu hết hạn mức, đợi chu kỳ mới hoặc dọn artifact. [Yêu cầu Expo SDK 58](https://docs.expo.dev/versions/v58.0.0/) · [Runner macOS 26](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-arm64-Readme.md)
+
+## Cài bằng AltStore Classic trên Windows
+
+1. Cài iTunes và iCloud từ Apple, rồi cài AltServer theo hướng dẫn Windows. Cắm iPhone qua USB, bấm Trust trên iPhone, bật đồng bộ Wi‑Fi trong iTunes nếu muốn gia hạn không dây, rồi dùng **AltServer → Install AltStore**. Dùng Apple ID miễn phí trên máy của bạn. Nếu iOS yêu cầu, tin cậy Apple ID trong **Cài đặt → Cài đặt chung → VPN & Quản lý thiết bị**, bật **Developer Mode** trong **Quyền riêng tư & Bảo mật**, rồi xác nhận sau khi khởi động lại. [Cài AltStore Classic trên Windows](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows)
+2. Chép `WristNav.ipa` vào ứng dụng **Tệp** trên iPhone. Trong AltStore Classic, mở **My Apps → +**, chọn IPA và chờ AltServer ký rồi cài. Giữ kết nối USB hoặc để iPhone và Windows cùng mạng Wi‑Fi với AltServer trong lúc cài. Khi mở được WristNav, tắt Metro và thử tính tuyến qua kết nối Internet của iPhone. Bản Release mang theo JavaScript. Valhalla và Geoapify cần Internet khi gọi dịch vụ. [AltServer](https://faq.altstore.io/altstore-classic/altserver)
+3. Trong **Bản đồ**, cấp **Khi dùng ứng dụng**, tính tuyến rồi chọn **Bắt đầu với GPS nền**. Khi iOS hỏi, cấp **Luôn luôn**. Nếu chỉ thấy tùy chọn Khi dùng, kiểm tra **Cài đặt iOS → WristNav → Vị trí**. Chọn **Bắt đầu dẫn đường** để chạy tiền cảnh. Expo Go hỗ trợ chế độ tiền cảnh. Khi vuốt buộc đóng ứng dụng, iOS dừng GPS nền. Mở lại WristNav để kiểm tra và tiếp tục phiên đã lưu. [Expo Location SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/location/)
+4. Mở **Kiểm tra đồng hồ**, cấp quyền thông báo cho WristNav và thử gửi ngay. Bật chia sẻ thông báo hệ thống trong cài đặt Bluetooth của đồng hồ và bật thông báo trong Mi Fitness theo hướng dẫn bên dưới. Khóa iPhone trong phiên GPS nền và kiểm tra chỉ dẫn trên đồng hồ. Mở lại ứng dụng để đối chiếu tiến độ. Thử tạm dừng, kết thúc và tới đích để xác nhận GPS ngừng chạy. Nhật ký iOS chỉ xác nhận yêu cầu gửi trên điện thoại.
+5. Trước khi hết **7 ngày**, kết nối iPhone với AltServer và bấm **My Apps → Refresh All**. Nếu chữ ký hết hạn, thử gia hạn hoặc cài lại qua AltServer bằng cùng Apple ID. [Thời hạn và gia hạn AltStore](https://faq.altstore.io/altstore-classic/your-altstore)
+
+Trong **Cài đặt → Geoapify**, nhập key gói miễn phí hoặc xóa key để quay về tìm địa chỉ iOS. Bản độc lập lưu key trong Keychain của iPhone. Workflow tắt tải `.env` và kiểm tra biến key trước khi build. Tài khoản Apple dùng cục bộ với AltServer.
+
+**Tình trạng xác minh.** Kiểm thử mã bao gồm khôi phục checkpoint, sắp xếp lô GPS theo timestamp, chống gửi trùng, từ chối hoặc thu hồi quyền và kết thúc giữa lúc tính lại tuyến. Cấu hình Expo có bundle ID đúng, `UIBackgroundModes` chứa `location` và entitlement rỗng. Cấu hình dùng thông báo cục bộ, không thêm entitlement APNs. Chưa chạy build native vì workflow mới chỉ nằm trên nhánh PR và hạn mức chưa được xác nhận. Chưa có IPA hay kết quả thử AltStore, quyền Always, GPS nền và nhận thông báo sau khi ký trên iPhone thật. Nếu quyền Luôn luôn không khả dụng sau khi ký, dùng chế độ tiền cảnh trong lúc chẩn đoán. [Apple về GPS nền](https://developer.apple.com/documentation/corelocation/handling-location-updates-in-the-background) · [Apple Personal Team](https://developer.apple.com/help/account/basics/about-your-developer-account/)
+
+## Chọn tuyến và chế độ thông báo
 
 Sau khi tính đường, các tuyến hợp lệ do Valhalla trả về xuất hiện trên bản đồ và trong danh sách có quãng đường, thời gian dự kiến. Chạm đường màu xám hoặc chọn mục trong danh sách để đổi sang tuyến đó. Đường màu xanh là tuyến được dùng khi bấm **Bắt đầu dẫn đường**, kể cả trong chế độ mô phỏng. Valhalla có thể trả từ một đến ba tuyến cho một chuyến đi giữa hai điểm. [Tài liệu Valhalla về tuyến thay thế](https://valhalla.github.io/valhalla/api/route/api-reference/#directions-options)
 
@@ -19,11 +41,9 @@ V0.3.0 dẫn đường khi iPhone đang mở WristNav ở tab Bản đồ. Engin
 
 Expo Go hỗ trợ dẫn đường tiền cảnh cho V0.3.0. Phiên sẽ tạm dừng khi rời tab Bản đồ hoặc đưa ứng dụng ra nền. Ước tính tiến độ và phân biệt đường song song cần được thử ngoài đường trên thiết bị thật. [Tài liệu Expo Location](https://docs.expo.dev/versions/v58.0.0/sdk/location/)
 
-### Chuẩn bị V0.3.1 trên iOS
+### Phiên GPS nền trên iOS
 
-`createNavigation` nhận mẫu vị trí, provider định tuyến và callback thông báo độc lập với React và Expo. Tầng V0.3.1 có thể tái sử dụng engine qua một task `TaskManager.defineTask` đăng ký ở cấp module, cấp quyền Always sau quyền foreground, cấu hình `isIosBackgroundLocationEnabled` và cấp dữ liệu `startLocationUpdatesAsync` vào cùng engine. Cần lưu một checkpoint phiên có phiên bản gồm tuyến, đích, tiến độ đã xác nhận và các khóa thông báo đã dùng. Cần ghi checkpoint theo từng chuyển trạng thái, khôi phục một phiên cho mỗi task và dọn checkpoint cùng subscription bằng `stopLocationUpdatesAsync` khi kết thúc. V0.3.0 hiện giữ phiên trong bộ nhớ và chưa đăng ký task, lưu checkpoint hay xin quyền nền.
-
-Sau khi hoàn thành task và có quyền ký, có thể dùng PowerShell trên Windows để tạo development build qua EAS. Cài `expo-dev-client` và `expo-task-manager` bằng `npx.cmd expo install`, cấu hình development profile trong EAS, đăng ký iPhone rồi chạy `npx.cmd eas-cli build --platform ios --profile development`. Cài build qua mã QR EAS và chạy Metro bằng `npx.cmd expo start --dev-client`. EAS iOS trên thiết bị cần quyền ký Apple Developer Program. V0.3.0 và mô phỏng dùng Expo Go. [Tài liệu iOS development build](https://docs.expo.dev/tutorial/eas/ios-development-build-for-devices/)
+Tác vụ vị trí ở cấp module cấp nguồn tọa độ duy nhất trong phiên nền. Giao diện theo dõi tiến độ từ cùng phiên. Checkpoint cục bộ chứa tuyến, tiến độ, điểm trung gian chưa qua, phiên bản tuyến, trạng thái tính lại và khóa thông báo đã xử lý. Sau khi khôi phục, engine chờ GPS đáng tin cậy trước khi tiếp tục. Ứng dụng không lưu lịch sử GPS. Khi tạm dừng, đến đích hoặc kết thúc, subscription nền được dừng.
 
 V0.2.1 bổ sung gợi ý Geoapify sau 3 ký tự với debounce 400 ms, tối đa 6 kết quả trong Việt Nam. Tên và địa chỉ hiển thị lấy từ kết quả API. Bấm chọn một kết quả để xác nhận điểm đến. Nút Tìm cũng hiển thị danh sách. Bật **Cho phép ưu tiên tìm gần tôi** nếu bạn đồng ý gửi GPS hiện tại tới Geoapify để xếp hạng kết quả.
 

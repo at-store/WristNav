@@ -1,0 +1,90 @@
+name: Build unsigned iPhone IPA
+
+on:
+  workflow_dispatch:
+    inputs:
+      zero_overage_confirmed:
+        description: Checked Actions billing, enabled stop at zero overage, and verified at least 200 MB of included artifact storage
+        type: boolean
+        required: true
+        default: false
+      included_compute_usd_left:
+        description: Remaining included GitHub Actions compute credit in USD (minimum 3)
+        type: number
+        required: true
+        default: 0
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wristnav-unsigned-ios
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: ${{ inputs.zero_overage_confirmed && inputs.included_compute_usd_left >= 3 }}
+    runs-on: macos-26
+    timeout-minutes: 45
+    env:
+      CI: '1'
+      EXPO_NO_DOTENV: '1'
+      RCT_NO_LAUNCH_PACKAGER: 'true'
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Verify build environment
+        run: |
+          set -euo pipefail
+          version=$(xcodebuild -version | awk '/^Xcode / {print $2}')
+          major=${version%%.*}
+          rest=${version#*.}
+          minor=${rest%%.*}
+          if (( major < 26 || (major == 26 && minor < 4) )); then
+            echo "::error::Expo SDK 58 requires Xcode 26.4 or newer."
+            exit 1
+          fi
+          xcrun --sdk iphoneos --show-sdk-version
+          test -z "${EXPO_PUBLIC_GEOAPIFY_API_KEY:-}"
+      - run: npm ci
+      - run: npx --no-install expo prebuild --platform ios --no-install
+      - run: pod install --project-directory=ios
+      - name: Build Release for physical iPhone
+        run: |
+          set -euo pipefail
+          xcodebuild -workspace ios/WristNav.xcworkspace -scheme WristNav +            -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' +            -derivedDataPath "$RUNNER_TEMP/wristnav-build" +            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO build
+      - name: Verify and package unsigned IPA
+        run: |
+          set -euo pipefail
+          app="$RUNNER_TEMP/wristnav-build/Build/Products/Release-iphoneos/WristNav.app"
+          plist="$app/Info.plist"
+          test -f "$plist"
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = com.hoangpixel.wristnav
+          test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$plist")" = iPhoneOS
+          /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$plist" | grep -w location
+          /usr/libexec/PlistBuddy -c 'Print :NSLocationAlwaysAndWhenInUseUsageDescription' "$plist"
+          executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
+          test -x "$app/$executable"
+          xcrun lipo -verify_arch arm64 "$app/$executable"
+          test -s "$app/main.jsbundle"
+          test ! -e "$app/embedded.mobileprovision"
+          stage="$RUNNER_TEMP/wristnav-ipa"
+          mkdir -p "$stage/Payload"
+          ditto "$app" "$stage/Payload/WristNav.app"
+          ditto -c -k --keepParent "$stage/Payload" "$stage/WristNav.ipa"
+          unzip -tq "$stage/WristNav.ipa"
+          if (( $(stat -f %z "$stage/WristNav.ipa") > 200000000 )); then
+            echo "::error::IPA exceeds the 200 MB storage reserved for this run."
+            exit 1
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WristNav-unsigned-ipa
+          path: ${{ runner.temp }}/wristnav-ipa/WristNav.ipa
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0

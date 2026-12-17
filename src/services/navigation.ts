@@ -30,6 +30,21 @@ export type NavigationEvent = {
   routeId: string;
 };
 
+export type NavigationCheckpoint = {
+  state: NavigationState;
+  session: number;
+  revision: number;
+  progress: number;
+  confirmedStep: number;
+  viaPending: boolean;
+  latestTime: number;
+  sent: string[];
+  lastRequest: number | null;
+  retryAt: number;
+  failures: number;
+  needsNewRoute: boolean;
+};
+
 export function createNavigation({
   provider, update, notify, clearNotifications = () => [], notificationMode = () => 'standard', now = Date.now, cooldownMs = 15_000,
 }: {
@@ -174,7 +189,7 @@ export function createNavigation({
         publish({ status, route, reliable: false });
       }
       if (!offRoute) offSince = timestamp;
-      if (++offRoute >= 3 && timestamp - offSince >= 2_000) void reroute(fix, route);
+      if (++offRoute >= 3 && timestamp - offSince >= 2_000) return reroute(fix, route);
       return;
     }
     offRoute = 0;
@@ -229,6 +244,33 @@ export function createNavigation({
   }
 
   return {
+    checkpoint(): NavigationCheckpoint {
+      return {
+        state, session, revision, progress, confirmedStep, viaPending, latestTime,
+        sent: [...sent], lastRequest: Number.isFinite(lastRequest) ? lastRequest : null,
+        retryAt, failures, needsNewRoute,
+      };
+    },
+    restore(checkpoint: NavigationCheckpoint) {
+      const { state: saved } = checkpoint;
+      if (!saved.route || saved.status === 'idle' || saved.status === 'arrived') return;
+      install(saved.route);
+      session = checkpoint.session;
+      revision = checkpoint.revision;
+      progress = checkpoint.progress;
+      confirmedStep = checkpoint.confirmedStep;
+      viaPending = checkpoint.viaPending;
+      latestTime = checkpoint.latestTime;
+      sent = new Set(checkpoint.sent);
+      lastRequest = checkpoint.lastRequest ?? -Infinity;
+      retryAt = checkpoint.retryAt;
+      failures = checkpoint.failures;
+      needsNewRoute = checkpoint.needsNewRoute;
+      publish({
+        status: saved.status === 'rerouting' ? 'error' : saved.status,
+        reliable: false, route: saved.route, remaining: saved.remaining,
+      });
+    },
     start(route: RoutePreview) {
       pending?.abort();
       clearNotifications();

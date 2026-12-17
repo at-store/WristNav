@@ -5,12 +5,12 @@ import { findAddresses } from '../services/geocoding';
 import { geoapifyAutocomplete, geoapifyKey } from '../services/placeSearch';
 import type { Coordinate } from '../types/route';
 
-export function useAddressSearch(active: boolean, bias?: Coordinate) {
+export function useAddressSearch(active: boolean, bias?: Coordinate, key = geoapifyKey) {
   const [query, setQuery] = useState('');
   const [state, setState] = useState<SearchState>({ status: 'idle' });
   const controller = useMemo(() => createAutocomplete(
-    geoapifyKey ? geoapifyAutocomplete : findAddresses, setState,
-  ), []);
+    key ? (query, signal, bias) => geoapifyAutocomplete(query, signal, bias, key) : findAddresses, setState,
+  ), [key]);
 
   useEffect(() => {
     if (active) return controller.cancel;
@@ -18,7 +18,7 @@ export function useAddressSearch(active: boolean, bias?: Coordinate) {
 
   function edit(value: string) {
     setQuery(value);
-    if (active && geoapifyKey) controller.search(value, false, bias);
+    if (active && key) controller.search(value, false, bias);
     else controller.cancel();
   }
 
@@ -30,5 +30,5 @@ export function useAddressSearch(active: boolean, bias?: Coordinate) {
     if (active) controller.search(query, true, bias);
   }
 
-  return { query, state, edit, search, dismiss, autocomplete: Boolean(geoapifyKey) };
+  return { query, state, edit, search, dismiss, autocomplete: Boolean(key) };
 }
