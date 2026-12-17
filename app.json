@@ -1,0 +1,9 @@
+{
+  "expo": {
+    "name": "WristNav",
+    "slug": "wristnav",
+    "version": "0.1.0",
+    "platforms": ["ios"],
+    "userInterfaceStyle": "automatic"
+  }
+}
