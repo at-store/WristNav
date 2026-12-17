@@ -14,6 +14,7 @@ import { RouteStepsSheet } from '../ui/map/RouteStepsSheet';
 import { formatDistance, formatDuration, stepAction } from '../ui/routeInstructions';
 import { useLiveNavigation } from '../hooks/useLiveNavigation';
 import type { Simulation } from '../services/gpsSimulator';
+import type { NotificationMode } from '../services/navigation';
 import { distanceBetween } from '../types/distance';
 import { endpointWarningMeters } from '../services/routePlanning';
 import MapView from 'react-native-maps';
@@ -41,20 +42,22 @@ const navigationLabels = {
   error: 'Tạm mất chỉ dẫn. Đang chờ vị trí và lần thử lại.',
 };
 
-export function MapScreen({ active, colors, darkMode, notifications, simulation, keepAwake }: {
+export function MapScreen({ active, colors, darkMode, notifications, simulation, keepAwake, notificationMode }: {
   active: boolean;
   colors: Palette;
   darkMode: boolean;
   notifications: ReturnType<typeof useNotificationTest>;
   simulation: Simulation;
   keepAwake: boolean;
+  notificationMode: NotificationMode;
 }) {
   const [liveSession, setLiveSession] = useState(false);
   const location = useForegroundLocation(active && !(simulation.enabled && liveSession), liveSession);
   const planner = useRoutePlanner(active);
   const [showSteps, setShowSteps] = useState(false);
+  const [pickingVia, setPickingVia] = useState(false);
   const fix = location.state.status === 'ready' ? location.state.fix : undefined;
-  const live = useLiveNavigation(active, fix, simulation, notifications.sendNavigation, setLiveSession);
+  const live = useLiveNavigation(active, fix, simulation, notifications.sendNavigation, setLiveSession, notificationMode);
   const navigating = live.state.status !== 'idle';
   const [follow, setFollow] = useState(false);
   const mapFix = simulation.enabled && navigating ? live.simFix : fix;
@@ -77,10 +80,16 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
     Keyboard.dismiss();
     search.dismiss();
     setShowSteps(false);
+    setPickingVia(false);
     planner.chooseDestination(destination);
   }
 
   function pin(coordinate: Coordinate) {
+    if (pickingVia) {
+      planner.chooseVia(coordinate);
+      setPickingVia(false);
+      return;
+    }
     search.edit('');
     choose({ id: `pin:${coordinate.latitude},${coordinate.longitude}`, coordinate, label: 'Điểm ghim trên bản đồ',
       address: `${coordinate.latitude.toFixed(6)}, ${coordinate.longitude.toFixed(6)}`, source: 'pin' });
@@ -110,6 +119,8 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
       }}>
         <MapCanvas active={active} colors={colors} darkMode={darkMode} fix={mapFix}
           mapRef={map} destination={planner.destination} route={route} onPin={navigating ? undefined : pin}
+          routes={navigating ? undefined : planner.state.routes}
+          via={navigating ? route?.via : planner.state.via} onSelectRoute={navigating ? undefined : planner.selectRoute}
           onPan={() => setFollow(false)} onLocate={() => setFollow(navigating)} />
         {!navigating && <AddressSearch colors={colors} search={search} onChoose={choose} origin={fix?.coordinate} />}
         {navigating && (
@@ -211,6 +222,15 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
 
         {route && (
           <>
+            {planner.state.routes?.map((candidate, index) => (
+              <Pressable key={index} accessibilityRole="button" accessibilityState={{ selected: candidate === route }}
+                onPress={() => planner.selectRoute(index)}
+                style={[styles.routeOption, { backgroundColor: candidate === route ? colors.accentSoft : colors.background }]}>
+                <Text style={{ color: candidate === route ? colors.accent : colors.text, fontWeight: '700' }}>
+                  {index === 0 ? 'Tuyến chính' : `Tuyến thay thế ${index}`} · {formatDistance(candidate.distanceMeters)} · {formatDuration(candidate.durationSeconds)}
+                </Text>
+              </Pressable>
+            ))}
             {(route.offsets.start > endpointWarningMeters || route.offsets.end > endpointWarningMeters) &&
               <Text style={{ color: colors.danger }}>Đường tính được lệch điểm yêu cầu. Đầu tuyến {formatDistance(route.offsets.start)}, cuối tuyến {formatDistance(route.offsets.end)}. Hãy kiểm tra đường tiếp cận trên bản đồ.</Text>}
             <View style={styles.metrics}>
@@ -228,13 +248,18 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
 
         {planner.destination && (
           <View style={styles.line}>
+            <Action label={pickingVia ? 'Hủy chọn điểm trung gian' : 'Chọn điểm trung gian'} disabled={false} colors={colors}
+              onPress={() => setPickingVia(!pickingVia)} />
+            {planner.state.via && <Action label="Bỏ điểm trung gian" disabled={false} colors={colors}
+              onPress={() => { planner.chooseVia(); setPickingVia(false); }} />}
+            {pickingVia && <Text style={{ color: colors.muted }}>Nhấn giữ trên bản đồ để đặt điểm trung gian.</Text>}
             {route && <Action label="Bắt đầu dẫn đường" disabled={!simulation.enabled && !fix} colors={colors}
               onPress={() => {
                 if (route.offsets.end > endpointWarningMeters && !simulation.enabled) {
                   Alert.alert('Điểm cuối lệch khỏi điểm đến', 'Hãy chọn lại điểm đến gần đường có thể đi trước khi bắt đầu.');
                   return;
                 }
-                search.dismiss(); setShowSteps(false); setLiveSession(true); setFollow(true); live.start(route);
+                search.dismiss(); setPickingVia(false); setShowSteps(false); setLiveSession(true); setFollow(true); live.start(route);
               }} />}
             {route && (
               <Action label={`Xem ${route.steps.length} bước`} onPress={() => setShowSteps(true)} disabled={false} colors={colors} />
@@ -255,7 +280,7 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
             {route && <Action label="Xem toàn tuyến" onPress={() => map.current?.fitToCoordinates(framePoints(route), {
               edgePadding: mapInsets(mapHeight, 65), animated: true,
             })} disabled={false} colors={colors} />}
-            <Action label="Xóa điểm đến" onPress={() => planner.chooseDestination(undefined)} disabled={false} colors={colors} />
+            <Action label="Xóa điểm đến" onPress={() => { planner.chooseDestination(undefined); setPickingVia(false); }} disabled={false} colors={colors} />
           </View>
         )}
         </>}
@@ -285,4 +310,5 @@ const styles = StyleSheet.create({
   attribution: { fontSize: 11, textDecorationLine: 'underline' },
   guidance: { position: 'absolute', top: 12, left: 12, right: 12, padding: 12, borderRadius: 14, gap: 4 },
   maneuver: { fontSize: 38, fontWeight: '800' },
+  routeOption: { minHeight: 44, justifyContent: 'center', borderRadius: 8, paddingHorizontal: 10 },
 });

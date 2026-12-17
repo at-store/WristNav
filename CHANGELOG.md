@@ -1,5 +1,12 @@
 # Lịch sử thay đổi
 
+## 0.3.0.1
+
+- Hiển thị tuyến chính và tối đa hai tuyến thay thế của Valhalla. Chọn tuyến trên bản đồ hoặc danh sách trước khi dẫn đường và mô phỏng.
+- Thêm điểm trung gian tùy chọn. Khi tính lại, bỏ điểm trung gian nếu phiên đã đi qua.
+- Giãn cách các thông báo tự động, ưu tiên ngã rẽ sắp tới và kiểm tra GPS, phiên bản tuyến, thao tác ngay trước khi gửi.
+- Gộp chỉ dẫn cho hai ngã rẽ gần nhau theo khoảng cách dọc tuyến. Thêm ba mức thông báo Ít, Tiêu chuẩn và Chi tiết.
+
 ## 0.3.0
 
 - Dẫn đường tiền cảnh với map matching theo đoạn tuyến, tiến độ, thao tác sắp tới, tốc độ và ETA.

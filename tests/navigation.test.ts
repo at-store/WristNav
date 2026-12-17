@@ -124,6 +124,28 @@ test('successful reroute installs new geometry, retains the original target and 
   assert.equal(run.state().status, 'navigating');
 });
 
+test('rerouting after crossing the via point does not request a return visit', async () => {
+  let requestedVia: Coordinate | undefined;
+  let calls = 0;
+  const run = setup(async (origin, target, _signal, via) => {
+    calls++;
+    requestedVia = via;
+    return { ...route, paths: [[origin, target]] };
+  });
+  const via = point(120);
+  run.engine.start(previewRoute({ ...route, paths: [[point(0), via], [via, point(480)]],
+    steps: route.steps.map((step) => ({ ...step, shape: undefined })) }, point(0), point(480), via));
+  for (const distance of [0, 30, 60, 90, 120, 150]) run.sample(distance);
+  assert.equal(calls, 0);
+  run.sample(150, 90);
+  run.sample(150, 90);
+  run.sample(150, 90);
+  await Promise.resolve();
+  assert.equal(calls, 1);
+  assert.equal(requestedVia, undefined);
+  assert.equal(run.state().route?.via, undefined);
+});
+
 test('arrival requires two fixes, and simulated fixes can pause, drift, or lose signal', () => {
   const run = setup();
   for (let distance = 0; distance <= 440; distance += 40) run.sample(distance);

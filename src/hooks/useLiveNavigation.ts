@@ -2,10 +2,11 @@ import { useEffect, useMemo, useState } from 'react';
 
 import { createSimulationSource, type Simulation } from '../services/gpsSimulator';
 import type { LocationFix } from '../services/location';
-import { createNavigation, maxFixAgeMs, type NavigationState } from '../services/navigation';
+import { createNavigation, maxFixAgeMs, type NavigationState, type NotificationMode } from '../services/navigation';
+import { createNavigationNotifications } from '../services/navigationNotifications';
 import type { RoutePreview } from '../services/routePlanning';
 import { valhalla } from '../services/routing/valhalla';
-import { formatDistance, stepNotification } from '../ui/routeInstructions';
+import { formatDistance, stepAction, stepNotification } from '../ui/routeInstructions';
 import type { useNotificationTest } from './useNotificationTest';
 
 const messages = {
@@ -18,11 +19,27 @@ export function useLiveNavigation(
   simulation: Simulation,
   send: ReturnType<typeof useNotificationTest>['sendNavigation'],
   setSession: (active: boolean) => void,
+  notificationMode: NotificationMode,
 ) {
   const [state, setState] = useState<NavigationState>({ status: 'idle', reliable: false });
   const [simFix, setSimFix] = useState<LocationFix>();
   const [simulator] = useState(createSimulationSource);
   const simulated = simulation.enabled;
+  const manager = useMemo(() => createNavigationNotifications((read) => send(() => {
+    const delivery = read();
+    if (!delivery) return;
+    const { event, turn } = delivery;
+    const guidance = turn?.guidance;
+    const step = guidance && stepNotification({ ...guidance.step, distanceBeforeMeters: guidance.meters }, 0);
+    const following = turn?.following;
+    const body = following && step
+      ? `${step.body.split('\n')[0]}\nSau đó ${formatDistance(following.meters)} ${stepAction(following.step).toLocaleLowerCase('vi-VN')}`
+      : step?.body ?? messages[event.reason];
+    const reason = guidance ? `${messages.turn} - ngưỡng ${formatDistance(event.threshold ?? guidance.meters)}` : messages[event.reason];
+    const prefix = simulated ? 'MÔ PHỎNG - ' : '';
+    return { id: event.id, title: prefix + reason, body: prefix + body, detail: '', icon: '' };
+  })), [send, simulated]);
+  useEffect(() => manager.setMode(notificationMode), [manager, notificationMode]);
 
   const engine = useMemo(() => createNavigation({
     provider: simulated ? { getRoute: simulator.reroute } : valhalla,
@@ -31,15 +48,10 @@ export function useLiveNavigation(
       setState(value);
       if (value.status === 'idle' || value.status === 'arrived') setSession(false);
     },
-    notify(event, valid) {
-      const { guidance } = event;
-      const body = guidance ? stepNotification({ ...guidance.step, distanceBeforeMeters: guidance.meters }, 0).body
-        : messages[event.reason];
-      const reason = guidance ? `${messages.turn} - ngưỡng ${formatDistance(event.threshold ?? guidance.meters)}` : messages[event.reason];
-      const prefix = simulated ? 'MÔ PHỎNG - ' : '';
-      void send({ id: event.id, title: prefix + reason, body: prefix + body, detail: '', icon: '' }, valid);
-    },
-  }), [send, simulated, setSession, simulator]);
+    notify: manager.enqueue,
+    clearNotifications: manager.clear,
+    notificationMode: manager.mode,
+  }), [manager, simulated, setSession, simulator]);
 
   useEffect(() => () => engine.end(), [engine]);
   useEffect(() => {

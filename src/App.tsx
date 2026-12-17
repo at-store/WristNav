@@ -8,6 +8,7 @@ import { NotificationTestScreen } from './screens/NotificationTestScreen';
 import { SettingsScreen } from './screens/SettingsScreen';
 import { palettes } from './ui/theme';
 import { defaultSimulation } from './services/gpsSimulator';
+import type { NotificationMode } from './services/navigation';
 
 const tabs = [
   { id: 'map', label: 'Bản đồ', icon: '⌖' },
@@ -31,6 +32,7 @@ function WristNav() {
   const colors = darkMode ? palettes.dark : palettes.light;
   const notifications = useNotificationTest();
   const [simulation, setSimulation] = useState(defaultSimulation);
+  const [notificationMode, setNotificationMode] = useState<NotificationMode>('standard');
   const [keepAwake, setKeepAwake] = useState(false);
 
   return (
@@ -41,13 +43,14 @@ function WristNav() {
           <Text accessibilityRole="header" style={[styles.brand, { color: colors.onHero }]}>WristNav</Text>
         </View>
         <MapScreen active={foreground && tab === 'map'} colors={colors} darkMode={darkMode} notifications={notifications}
-          simulation={simulation} keepAwake={keepAwake} />
+          simulation={simulation} keepAwake={keepAwake} notificationMode={notificationMode} />
       </View>
       <View style={tab === 'watch' ? styles.screen : styles.hidden}>
         <NotificationTestScreen notifications={notifications} />
       </View>
       {tab === 'settings' && <View style={styles.screen}><SettingsScreen colors={colors} simulation={simulation}
-        setSimulation={setSimulation} keepAwake={keepAwake} setKeepAwake={setKeepAwake} /></View>}
+        setSimulation={setSimulation} keepAwake={keepAwake} setKeepAwake={setKeepAwake}
+        notificationMode={notificationMode} setNotificationMode={setNotificationMode} /></View>}
       <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         {tabs.map(({ id, label, icon }) => {
           const selected = tab === id;

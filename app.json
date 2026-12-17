@@ -3,6 +3,9 @@
     "name": "WristNav",
     "slug": "wristnav",
     "version": "0.3.0",
+    "ios": {
+      "buildNumber": "1"
+    },
     "platforms": ["ios"],
     "userInterfaceStyle": "automatic",
     "plugins": [

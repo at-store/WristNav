@@ -6,10 +6,10 @@ const metersPerDegree = 111_195;
 
 export function prepareGeometry(route: PlannedRoute) {
   let length = 0;
-  const segments = route.paths.flatMap((path) => path.slice(1).flatMap((end, index) => {
+  const segments = route.paths.flatMap((path, leg) => path.slice(1).flatMap((end, index) => {
     const start = path[index];
     const distance = distanceBetween(start, end);
-    const segment = { start, end, offset: length, length: distance };
+    const segment = { start, end, offset: length, length: distance, leg };
     length += distance;
     return distance > 0 ? [segment] : [];
   }));

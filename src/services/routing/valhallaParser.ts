@@ -108,3 +108,18 @@ export function parseValhallaRoute(data: unknown): PlannedRoute {
 
   return { paths, steps, distanceMeters, durationSeconds };
 }
+
+export function parseValhallaRoutes(data: unknown, requestedAlternates: number): PlannedRoute[] {
+  const primary = parseValhallaRoute(data);
+  const { alternates } = asRecord(data);
+  const routes = [primary];
+  if (!Array.isArray(alternates) || requestedAlternates <= 0) return routes;
+  for (const alternate of alternates.slice(0, requestedAlternates)) {
+    try {
+      routes.push(parseValhallaRoute(alternate));
+    } catch {
+      // A malformed alternate must not hide the usable main route.
+    }
+  }
+  return routes;
+}

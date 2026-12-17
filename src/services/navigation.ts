@@ -1,12 +1,14 @@
 import type { LocationFix } from './location';
 import { matchPosition, prepareGeometry } from './navigationGeometry';
-import { previewRoute, type RoutePreview } from './routePlanning';
+import { endpointWarningMeters, previewRoute, type RoutePreview } from './routePlanning';
 import { distanceBetween } from '../types/distance';
 import { isCoordinate, type RouteStep, type RoutingProvider } from '../types/route';
 
 export const maxFixAgeMs = 8_000;
 export type NavigationStatus = 'idle' | 'navigating' | 'rerouting' | 'paused' | 'arrived' | 'error';
 export type Guidance = { step: RouteStep; meters: number };
+export type NotificationMode = 'minimal' | 'standard' | 'detailed';
+export type TurnReading = { guidance: Guidance; following?: Guidance; speed?: number };
 export type NavigationState = {
   status: NavigationStatus;
   route?: RoutePreview;
@@ -24,14 +26,18 @@ export type NavigationEvent = {
   reason: 'start' | 'turn' | 'reroute' | 'arrival';
   guidance?: Guidance;
   threshold?: number;
+  stage?: 'early' | 'far' | 'near';
+  routeId: string;
 };
 
 export function createNavigation({
-  provider, update, notify, now = Date.now, cooldownMs = 15_000,
+  provider, update, notify, clearNotifications = () => [], notificationMode = () => 'standard', now = Date.now, cooldownMs = 15_000,
 }: {
   provider: RoutingProvider;
   update: (state: NavigationState) => void;
-  notify: (event: NavigationEvent, stillValid: () => boolean) => void;
+  notify: (event: NavigationEvent, stillValid: () => boolean, readTurn: () => TurnReading | undefined) => void;
+  clearNotifications?: () => string[];
+  notificationMode?: () => NotificationMode;
   now?: () => number;
   cooldownMs?: number;
 }) {
@@ -56,6 +62,9 @@ export function createNavigation({
   let confirmations = 0;
   let needsNewRoute = false;
   let deliveryEpoch = 0;
+  let viaPending = false;
+  let viaOffset: number | undefined;
+  let following: Guidance | undefined;
 
   function publish(value: NavigationState) {
     state = value;
@@ -64,6 +73,8 @@ export function createNavigation({
 
   function install(route: RoutePreview) {
     geometry = prepareGeometry(route);
+    viaPending = Boolean(route.via);
+    viaOffset = route.via ? geometry.segments.find((segment) => segment.leg === 1)?.offset : undefined;
     progress = 0;
     latestTime = 0;
     lastAccepted = 0;
@@ -76,19 +87,22 @@ export function createNavigation({
     publish({ status: 'navigating', reliable: false, route });
   }
 
-  function emit(reason: NavigationEvent['reason'], suffix = reason as string, guidance?: Guidance, threshold?: number) {
-    const id = `${session}:${revision}:${suffix}`;
+  function emit(reason: NavigationEvent['reason'], suffix = reason as string, guidance?: Guidance, threshold?: number, stage?: NavigationEvent['stage']) {
+    const routeId = `${session}:${revision}`;
+    const id = `${routeId}:${suffix}`;
     if (sent.has(id)) return false;
     sent.add(id);
     const currentSession = session;
     const currentRevision = revision;
     const issuedAt = deliveryEpoch;
-    notify({ id, reason, guidance, threshold }, () => session === currentSession && revision === currentRevision &&
+    const valid = () => session === currentSession && revision === currentRevision &&
       deliveryEpoch === issuedAt &&
       (reason === 'arrival' ? state.status === 'arrived' :
         state.status === 'navigating' && (reason === 'reroute' ||
           (state.reliable && now() - lastAccepted <= maxFixAgeMs &&
-            (reason !== 'turn' || state.next?.step.id === guidance?.step.id)))));
+            (reason !== 'turn' || (state.next?.step.id === guidance?.step.id && (state.next?.meters ?? 0) > 0)))));
+    notify({ id, routeId, reason, guidance, threshold, stage }, valid,
+      () => valid() && state.next ? { guidance: state.next, following, speed: state.speed } : undefined);
     return true;
   }
 
@@ -97,12 +111,16 @@ export function createNavigation({
     lastRequest = now();
     const request = new AbortController();
     pending = request;
+    clearNotifications();
     publish({ status: 'rerouting', route, reliable: false });
     try {
-      const result = await provider.getRoute(fix.coordinate, route.target, request.signal);
+      const via = viaPending ? route.via : undefined;
+      const result = await provider.getRoute(fix.coordinate, route.target, request.signal, via);
       if (request.signal.aborted) return;
-      const replacement = previewRoute(result, fix.coordinate, route.target);
-      if (replacement.offsets.start > 150 || replacement.offsets.end > 150) throw new Error('Tuyến lệch điểm yêu cầu');
+      const replacement = previewRoute(result, fix.coordinate, route.target, via);
+      if (replacement.offsets.start > endpointWarningMeters || replacement.offsets.end > endpointWarningMeters) {
+        throw new Error('Tuyến lệch điểm yêu cầu');
+      }
       failures = 0;
       retryAt = 0;
       install(replacement);
@@ -120,6 +138,7 @@ export function createNavigation({
 
   function loseSignal() {
     deliveryEpoch++;
+    for (const id of clearNotifications()) sent.delete(id);
     offRoute = 0;
     arrival = 0;
     confirmations = 0;
@@ -151,6 +170,7 @@ export function createNavigation({
       confirmations = 0;
       if (state.reliable) {
         deliveryEpoch++;
+        for (const id of clearNotifications()) sent.delete(id);
         publish({ status, route, reliable: false });
       }
       if (!offRoute) offSince = timestamp;
@@ -164,10 +184,12 @@ export function createNavigation({
       return;
     }
     lastAccepted = timestamp;
+    if (viaPending && viaOffset !== undefined && matched.along >= viaOffset - 8) viaPending = false;
     progress = Math.max(progress, matched.along);
     const remaining = Math.max(0, geometry.length - progress);
     if (geometry.length - matched.along <= 25 && distanceBetween(fix.coordinate, route.target) <= Math.min(45, 25 + accuracy)) {
       if (++arrival >= 2) {
+        clearNotifications();
         publish({ status: 'arrived', route, reliable: true, remaining: 0, seconds: 0 });
         emit('arrival');
         return;
@@ -184,6 +206,9 @@ export function createNavigation({
     } else confirmations = 0;
     const maneuver = geometry.maneuvers[confirmedStep + 1];
     const next = maneuver ? { step: maneuver.step, meters: Math.max(0, maneuver.offset - progress) } : undefined;
+    const after = geometry.maneuvers[confirmedStep + 2];
+    following = maneuver && after && ![1, 2, 3, 4, 5, 6].includes(after.step.type)
+      ? { step: after.step, meters: after.offset - maneuver.offset } : undefined;
     const seconds = geometry.length ? route.durationSeconds * remaining / geometry.length : 0;
     publish({ status, route, reliable: true, remaining, seconds, eta: now() + seconds * 1000, next, speed, heading,
       current: geometry.maneuvers[confirmedStep]?.step });
@@ -192,14 +217,21 @@ export function createNavigation({
     const near = Math.max(50, Math.min(90, (speed ?? 0) * 4));
     const far = Math.max(200, Math.min(350, (speed ?? 0) * 12 + ([26, 27].includes(next.step.type) ? 35 : 0)));
     if (next.meters <= near) {
+      sent.add(`${session}:${revision}:${next.step.id}:early`);
       sent.add(`${session}:${revision}:${next.step.id}:far`);
-      emit('turn', `${next.step.id}:near`, next, near);
-    } else if (next.meters <= far) emit('turn', `${next.step.id}:far`, next, far);
+      emit('turn', `${next.step.id}:near`, next, near, 'near');
+    } else if (next.meters <= far && notificationMode() !== 'minimal') {
+      sent.add(`${session}:${revision}:${next.step.id}:early`);
+      emit('turn', `${next.step.id}:far`, next, far, 'far');
+    } else if (notificationMode() === 'detailed' && next.meters <= far + 100) {
+      emit('turn', `${next.step.id}:early`, next, far + 100, 'early');
+    }
   }
 
   return {
     start(route: RoutePreview) {
       pending?.abort();
+      clearNotifications();
       session++;
       revision = 0;
       failures = 0;
@@ -211,6 +243,7 @@ export function createNavigation({
     pause() {
       if (!state.route || !['navigating', 'rerouting', 'error'].includes(state.status)) return;
       pending?.abort();
+      for (const id of clearNotifications()) sent.delete(id);
       deliveryEpoch++;
       offRoute = 0;
       arrival = 0;
@@ -224,6 +257,7 @@ export function createNavigation({
     },
     end() {
       pending?.abort();
+      clearNotifications();
       session++;
       publish({ status: 'idle', reliable: false });
     },

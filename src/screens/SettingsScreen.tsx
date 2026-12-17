@@ -1,16 +1,20 @@
 import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import type { Simulation } from '../services/gpsSimulator';
+import type { NotificationMode } from '../services/navigation';
+import { notificationModes } from '../services/navigationNotifications';
 
 import { routingEndpoint } from '../services/routing/valhalla';
 import { Action, SectionTitle } from '../ui/components';
 import type { Palette } from '../ui/theme';
 
-export function SettingsScreen({ colors, simulation, setSimulation, keepAwake, setKeepAwake }: {
+export function SettingsScreen({ colors, simulation, setSimulation, keepAwake, setKeepAwake, notificationMode, setNotificationMode }: {
   colors: Palette;
   simulation: Simulation;
   setSimulation: (value: Simulation) => void;
   keepAwake: boolean;
   setKeepAwake: (value: boolean) => void;
+  notificationMode: NotificationMode;
+  setNotificationMode: (value: NotificationMode) => void;
 }) {
   return (
     <ScrollView contentContainerStyle={styles.page}>
@@ -20,6 +24,11 @@ export function SettingsScreen({ colors, simulation, setSimulation, keepAwake, s
         <Text style={{ color: colors.text }}>Giữ màn hình sáng trong phiên dẫn đường</Text>
         <Switch accessibilityLabel="Giữ màn hình sáng" value={keepAwake} onValueChange={setKeepAwake} />
         <Text style={{ color: colors.muted }}>Expo Go chỉ dẫn đường khi ứng dụng ở tiền cảnh.</Text>
+        <Text style={{ color: colors.text }}>Mức thông báo chỉ đường</Text>
+        <View style={styles.buttons}>
+          {notificationModes.map(({ value, label }) => <Action key={value} label={label} colors={colors}
+            disabled={value === notificationMode} onPress={() => setNotificationMode(value)} />)}
+        </View>
       </View>
       <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         <SectionTitle colors={colors}>Mô phỏng GPS</SectionTitle>
@@ -61,7 +70,7 @@ export function SettingsScreen({ colors, simulation, setSimulation, keepAwake, s
           Thời gian dự kiến và hạn chế xe máy phụ thuộc dữ liệu bản đồ. Hãy tuân theo biển báo, hạn chế và giao thông thực tế.
         </Text>
       </View>
-      <Text style={[styles.body, { color: colors.muted }]}>WristNav 0.3.0</Text>
+      <Text style={[styles.body, { color: colors.muted }]}>WristNav 0.3.0.1</Text>
     </ScrollView>
   );
 }

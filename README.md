@@ -1,4 +1,12 @@
-# WristNav v0.3.0
+# WristNav v0.3.0.1
+
+Sau khi tính đường, các tuyến hợp lệ do Valhalla trả về xuất hiện trên bản đồ và trong danh sách có quãng đường, thời gian dự kiến. Chạm đường màu xám hoặc chọn mục trong danh sách để đổi sang tuyến đó. Đường màu xanh là tuyến được dùng khi bấm **Bắt đầu dẫn đường**, kể cả trong chế độ mô phỏng. Valhalla có thể trả từ một đến ba tuyến cho một chuyến đi giữa hai điểm. [Tài liệu Valhalla về tuyến thay thế](https://valhalla.github.io/valhalla/api/route/api-reference/#directions-options)
+
+Để đi qua một địa điểm, chọn điểm đến trước, bấm **Chọn điểm trung gian**, rồi nhấn giữ vị trí trên bản đồ. Bấm **Tính lộ trình** để tính một tuyến qua ba điểm. Khi cần tính lại, WristNav giữ điểm trung gian nếu phiên dẫn đường chưa ghi nhận đã đi qua.
+
+Trong **Cài đặt**, chọn **Ít**, **Tiêu chuẩn** hoặc **Chi tiết**. Mức Tiêu chuẩn giãn cách 6 giây khi còn đủ thời gian trước ngã rẽ. Thông báo khẩn có thể đến sớm hơn tùy tốc độ và khoảng cách. Hai ngã rẽ đủ gần có thể nằm trong một thông báo, với khoảng cách giữa chúng tính dọc tuyến. Các chỉ dẫn chờ được kiểm tra lại theo GPS, tuyến và thao tác hiện tại trước khi gửi tới iOS.
+
+Để kiểm tra trên iPhone và Redmi Watch 5 Active, chọn một tuyến thay thế rồi chạy mô phỏng ở 12, 36 và 60 km/h. Chọn một tuyến có hai ngã rẽ gần nhau để xem nội dung gộp, rồi thử lệch tuyến hoặc kết thúc trong lúc có thông báo chờ. Kiểm tra lại cả hình học đang hiển thị trên Apple Maps, nội dung xuất hiện trên đồng hồ và nhật ký yêu cầu iOS. Màn hình Cài đặt hiển thị bản V0.3.0.1. Metadata iOS dùng phiên bản `0.3.0` và build `1`. [Định dạng phiên bản iOS](https://developer.apple.com/help/glossary/version-number/)
 
 V0.3.0 dẫn đường khi iPhone đang mở WristNav ở tab Bản đồ. Engine chiếu GPS lên từng đoạn tuyến để tính tiến độ, khoảng cách đến thao tác và ETA. Khi GPS cũ, sai số lớn hoặc chưa đủ tin cậy, ứng dụng ẩn chỉ dẫn và chờ GPS. Khi lệch tuyến đủ lâu, WristNav yêu cầu Valhalla tính lại với profile xe máy. Điểm khởi hành cho lần tính lại là GPS hiện tại và điểm đích giữ theo lựa chọn ban đầu. Cooldown tối thiểu 15 giây, có thể tăng bằng `EXPO_PUBLIC_REROUTE_COOLDOWN_MS`. Khi máy chủ giới hạn hoặc lỗi, ứng dụng chờ theo thời gian máy chủ yêu cầu và tăng thời gian giữa các lần thử.
 

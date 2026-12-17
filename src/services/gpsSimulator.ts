@@ -1,6 +1,7 @@
 import { coordinateAt, prepareGeometry } from './navigationGeometry';
 import type { LocationFix } from './location';
-import type { PlannedRoute } from '../types/route';
+import { distanceBetween } from '../types/distance';
+import type { PlannedRoute, RoutingProvider } from '../types/route';
 
 export type Simulation = { enabled: boolean; kmh: number; mode: 'normal' | 'offRoute' | 'noise' | 'lost' };
 export const defaultSimulation: Simulation = { enabled: false, kmh: 36, mode: 'normal' };
@@ -16,9 +17,9 @@ export function createSimulationSource() {
       }
       return simulator.sample(settings, timestamp);
     },
-    async reroute(origin: LocationFix['coordinate']) {
+    async reroute(...[origin, , , via]: Parameters<RoutingProvider['getRoute']>) {
       if (!simulator) throw new Error('Chưa có tuyến mô phỏng.');
-      return simulator.reroute(origin);
+      return simulator.reroute(origin, Boolean(via));
     },
     reset() { simulator = undefined; previousRoute = undefined; },
   };
@@ -51,15 +52,19 @@ export function createGpsSimulator(route: PlannedRoute) {
         heading: (angle * 180 / Math.PI + 360) % 360,
       };
     },
-    reroute(origin: LocationFix['coordinate']): PlannedRoute {
+    reroute(origin: LocationFix['coordinate'], keepVia = false): PlannedRoute {
       const position = coordinateAt(geometry, cursor);
-      const tail = geometry.segments.filter((segment) => segment.offset + segment.length > cursor).map((segment) => segment.end);
+      const tail = geometry.segments.filter((segment) => segment.offset + segment.length > cursor);
       if (!position || !tail.length) return route;
       const first = geometry.maneuvers.findIndex(({ offset }) => offset > cursor);
       const upcoming = first < 0 ? [] : geometry.maneuvers.slice(first);
-      const connector = 100;
+      const connector = distanceBetween(origin, position);
+      const paths = keepVia ? [
+        [origin, position, ...tail.filter((segment) => segment.leg === 0).map((segment) => segment.end)],
+        route.paths[1],
+      ] : [[origin, position, ...tail.map((segment) => segment.end)]];
       return {
-        paths: [[origin, position, ...tail]],
+        paths,
         distanceMeters: connector + geometry.length - cursor,
         durationSeconds: route.durationSeconds * (geometry.length - cursor + connector) / geometry.length,
         steps: [
