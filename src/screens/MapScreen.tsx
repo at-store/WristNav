@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useAddressSearch } from '../hooks/useAddressSearch';
@@ -11,6 +11,10 @@ import { AddressSearch } from '../ui/map/AddressSearch';
 import { MapCanvas } from '../ui/map/MapCanvas';
 import { RouteStepsSheet } from '../ui/map/RouteStepsSheet';
 import { formatDistance, formatDuration } from '../ui/routeInstructions';
+import { distanceBetween } from '../types/distance';
+import { endpointWarningMeters } from '../services/routePlanning';
+import MapView from 'react-native-maps';
+import { detailRegion, framePoints, mapInsets } from '../ui/map/camera';
 import type { Palette } from '../ui/theme';
 
 const gpsLabels = {
@@ -31,9 +35,12 @@ export function MapScreen({ active, colors, darkMode, notifications }: {
 }) {
   const location = useForegroundLocation(active);
   const planner = useRoutePlanner(active);
-  const search = useAddressSearch(active);
   const [showSteps, setShowSteps] = useState(false);
   const fix = location.state.status === 'ready' ? location.state.fix : undefined;
+  const [biasAllowed, setBiasAllowed] = useState(false);
+  const search = useAddressSearch(active, biasAllowed ? fix?.coordinate : undefined);
+  const map = useRef<MapView>(null);
+  const [mapHeight, setMapHeight] = useState(400);
   const route = planner.state.status === 'ready' ? planner.state.route : undefined;
   const routing = planner.state.status === 'loading';
 
@@ -47,7 +54,18 @@ export function MapScreen({ active, colors, darkMode, notifications }: {
 
   function pin(coordinate: Coordinate) {
     search.edit('');
-    choose({ coordinate, label: 'Điểm ghim trên bản đồ' });
+    choose({ id: `pin:${coordinate.latitude},${coordinate.longitude}`, coordinate, label: 'Điểm ghim trên bản đồ',
+      address: `${coordinate.latitude.toFixed(6)}, ${coordinate.longitude.toFixed(6)}`, source: 'pin' });
+  }
+
+  function calculate() {
+    if (!fix) return;
+    void planner.calculate(fix.coordinate, (meters) => new Promise<boolean>((resolve) => {
+      Alert.alert('Xác nhận điểm đến xa', `Điểm đến cách vị trí hiện tại khoảng ${formatDistance(meters)} theo đường chim bay. Bạn đã kiểm tra địa điểm này?`, [
+        { text: 'Hủy', style: 'cancel', onPress: () => resolve(false) },
+        { text: 'Đúng điểm đến', onPress: () => resolve(true) },
+      ], { cancelable: false });
+    }));
   }
 
   function openSettings() {
@@ -58,10 +76,12 @@ export function MapScreen({ active, colors, darkMode, notifications }: {
 
   return (
     <View style={styles.screen}>
-      <View style={styles.mapArea}>
+      <View style={styles.mapArea} onLayout={(event) => {
+        if (event.nativeEvent.layout.height > 0) setMapHeight(event.nativeEvent.layout.height);
+      }}>
         <MapCanvas active={active} colors={colors} darkMode={darkMode} fix={fix}
-          destination={planner.destination} route={route} onPin={pin} />
-        <AddressSearch colors={colors} search={search} onChoose={choose} />
+          mapRef={map} destination={planner.destination} route={route} onPin={pin} />
+        <AddressSearch colors={colors} search={search} onChoose={choose} origin={fix?.coordinate} />
       </View>
 
       <ScrollView
@@ -93,6 +113,9 @@ export function MapScreen({ active, colors, darkMode, notifications }: {
           )}
         </View>
 
+        {fix && <Action label={biasAllowed ? 'Tắt ưu tiên tìm gần tôi' : 'Cho phép ưu tiên tìm gần tôi'}
+          onPress={() => { search.dismiss(); setBiasAllowed(!biasAllowed); }} disabled={false} colors={colors} />}
+
         {location.state.status === 'disabled' && (
           <Text style={{ color: colors.muted }}>Bật Dịch vụ định vị trong Cài đặt iOS &gt; Quyền riêng tư &amp; Bảo mật.</Text>
         )}
@@ -103,6 +126,10 @@ export function MapScreen({ active, colors, darkMode, notifications }: {
           <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>
             {planner.destination?.label ?? 'Lộ trình xe máy'}
           </Text>
+          {planner.destination && <Text style={{ color: colors.muted }}>{planner.destination.address}</Text>}
+          {planner.destination && fix && <Text style={{ color: colors.muted }}>
+            Cách khoảng {formatDistance(distanceBetween(fix.coordinate, planner.destination.coordinate))} theo đường chim bay
+          </Text>}
           {!planner.destination && (
             <Text style={{ color: colors.muted }}>Tìm địa chỉ hoặc nhấn giữ trên bản đồ để đặt điểm đến.</Text>
           )}
@@ -117,6 +144,8 @@ export function MapScreen({ active, colors, darkMode, notifications }: {
 
         {route && (
           <>
+            {(route.offsets.start > endpointWarningMeters || route.offsets.end > endpointWarningMeters) &&
+              <Text style={{ color: colors.danger }}>Đường tính được lệch điểm yêu cầu. Đầu tuyến {formatDistance(route.offsets.start)}, cuối tuyến {formatDistance(route.offsets.end)}. Hãy kiểm tra đường tiếp cận trên bản đồ.</Text>}
             <View style={styles.metrics}>
               <Text style={[styles.distance, { color: colors.accent }]}>{formatDistance(route.distanceMeters)}</Text>
               <Text style={[styles.eta, { color: colors.text }]}>{formatDuration(route.durationSeconds)} dự kiến</Text>
@@ -140,11 +169,17 @@ export function MapScreen({ active, colors, darkMode, notifications }: {
             ) : (
               <Action
                 label={route || planner.state.status === 'error' ? 'Tính lại tuyến' : 'Tính lộ trình'}
-                onPress={() => fix && void planner.calculate(fix.coordinate)}
+                onPress={calculate}
                 disabled={!fix}
                 colors={colors}
               />
             )}
+            <Action label="Xem điểm đến" onPress={() => planner.destination && map.current?.animateToRegion(
+              detailRegion(planner.destination.coordinate, mapHeight, 65),
+            )} disabled={false} colors={colors} />
+            {route && <Action label="Xem toàn tuyến" onPress={() => map.current?.fitToCoordinates(framePoints(route), {
+              edgePadding: mapInsets(mapHeight, 65), animated: true,
+            })} disabled={false} colors={colors} />}
             <Action label="Xóa điểm đến" onPress={() => planner.chooseDestination(undefined)} disabled={false} colors={colors} />
           </View>
         )}

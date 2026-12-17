@@ -1,4 +1,16 @@
-# WristNav v0.2
+# WristNav v0.2.1
+
+V0.2.1 bổ sung gợi ý Geoapify sau 3 ký tự với debounce 400 ms, tối đa 6 kết quả trong Việt Nam. Tên và địa chỉ hiển thị lấy từ kết quả API. Bấm chọn một kết quả để xác nhận điểm đến. Nút Tìm cũng hiển thị danh sách. Bật **Cho phép ưu tiên tìm gần tôi** nếu bạn đồng ý gửi GPS hiện tại tới Geoapify để xếp hạng kết quả.
+
+Đăng ký tài khoản miễn phí tại [Geoapify](https://myprojects.geoapify.com/), tạo project và lấy key trong API keys. Sao chép `.env.example` thành `.env.local`, điền `EXPO_PUBLIC_GEOAPIFY_API_KEY`, rồi chạy `npm.cmd start -- --clear`. `EXPO_PUBLIC` là cấu hình công khai trong bundle. Giữ file chứa key trong gitignore, theo dõi Usage & statistics và cấu hình restrictions phù hợp trong dashboard. Gói miễn phí có hạn mức 3.000 credits/ngày, mỗi yêu cầu autocomplete dùng 1 credit. [Hướng dẫn Geoapify](https://www.geoapify.com/get-started-with-maps-api/)
+
+Khi thiếu key, nút Tìm dùng geocoding iOS rồi reverse geocode từng kết quả để xác minh mã quốc gia VN. Bạn cũng có thể nhấn giữ bản đồ để chọn tọa độ. Điểm ghim thủ công hiển thị tọa độ để người dùng kiểm tra. Điểm đến cách GPS hơn 50 km cần xác nhận trước mỗi lần tính tuyến. Độ lệch điểm đầu/cuối tuyến trên 150 m được cảnh báo trên màn hình.
+
+Các nút **Vị trí của tôi**, **Xem điểm đến** và **Xem toàn tuyến** giúp điều chỉnh camera. Toàn tuyến bao gồm hình học Valhalla cùng hai tọa độ đã yêu cầu. Quyền và các bài thử thông báo nằm trong tab Kiểm tra đồng hồ.
+
+Kiểm thử thực tế còn cần chạy trên iPhone với key riêng cho các truy vấn `đại học sài gòn`, `dai hoc sai gon`, `đại học sài gòn an dương vương`, `273 An Dương Vương, Phường Chợ Quán, TP.HCM`, `Chợ Bến Thành`, `Landmark 81`. Kiểm tra địa chỉ cơ sở chính Đại học Sài Gòn là 273 An Dương Vương, Phường Chợ Quán, TP.HCM. Môi trường triển khai chưa có Geoapify key và iPhone để xác minh chất lượng các kết quả này.
+
+Các test tự động dùng dữ liệu kiểm thử để kiểm tra debounce, request cũ, lọc quốc gia, tọa độ, xác nhận khoảng cách, đổi/xóa điểm đến và route, camera và độ lệch endpoint. Kiểm thử native cần xác nhận ghim đỏ ngay sau khi chọn, callout tên/địa chỉ, ghim còn hiển thị sau cập nhật GPS, kéo/zoom, tính tuyến và chuyển tab.
 
 WristNav lập lộ trình xe máy trên iPhone và gửi thử từng bước dưới dạng thông báo cục bộ để iOS có thể chuyển tiếp qua Bluetooth sang Redmi Watch 5 Active. Giao diện dùng tiếng Việt và tự chuyển sáng/tối theo iOS.
 

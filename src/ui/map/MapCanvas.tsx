@@ -1,9 +1,11 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import type { LocationFix } from '../../services/location';
-import type { Coordinate, Destination, PlannedRoute } from '../../types/route';
+import type { Coordinate, Destination } from '../../types/route';
+import type { RoutePreview } from '../../services/routePlanning';
+import { automaticFrame, detailRegion, framePoints, mapInsets, type CameraHistory } from './camera';
 import type { Palette } from '../theme';
 
 // Overview of Vietnam before obtaining a real device location.
@@ -16,53 +18,58 @@ type Props = {
   darkMode: boolean;
   fix?: LocationFix;
   destination?: Destination;
-  route?: PlannedRoute;
+  route?: RoutePreview;
+  mapRef: RefObject<MapView | null>;
   onPin: (coordinate: Coordinate) => void;
 };
 
-export function MapCanvas({ active, colors, darkMode, fix, destination, route, onPin }: Props) {
-  const map = useRef<MapView>(null);
-  const framed = useRef<{ route?: PlannedRoute; destination?: Destination; centered: boolean }>({ centered: false });
-  const [laidOut, setLaidOut] = useState(false);
+export function MapCanvas({ active, colors, darkMode, fix, destination, route, onPin, mapRef: map }: Props) {
+  const framed = useRef<CameraHistory>({ framed: false });
+  const [height, setHeight] = useState(0);
+  const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    if (!active || !laidOut || !map.current) return;
-    if (route && route !== framed.current.route) {
-      map.current.fitToCoordinates(route.paths.flat(), {
-        edgePadding: { top: 100, right: 42, bottom: 82, left: 42 },
+    if (!active || !height || !ready || !map.current) return;
+    const target = automaticFrame(framed.current, destination, route, fix?.coordinate);
+    if (target === 'route' && route) {
+      map.current.fitToCoordinates(framePoints(route), {
+        edgePadding: mapInsets(height, 65),
         animated: true,
       });
-      framed.current = { route, destination, centered: true };
-    } else if (destination && destination !== framed.current.destination) {
-      map.current.animateToRegion({ ...destination.coordinate, ...detailDelta });
+      framed.current = { route, destination, framed: true };
+    } else if (target === 'destination' && destination) {
+      map.current.animateToRegion(detailRegion(destination.coordinate, height, 65));
       framed.current.destination = destination;
-      framed.current.centered = true;
-    } else if (fix && !destination && !framed.current.centered) {
+      framed.current.framed = true;
+    } else if (target === 'gps' && fix) {
       map.current.animateToRegion({ ...fix.coordinate, ...detailDelta });
-      framed.current.centered = true;
+      framed.current.framed = true;
     }
-  }, [active, destination, fix, laidOut, route]);
+  }, [active, destination, fix, height, ready, route, map]);
 
   return (
     <View style={StyleSheet.absoluteFill}>
       <MapView
         ref={map}
         style={StyleSheet.absoluteFill}
-        onLayout={(event) => setLaidOut(event.nativeEvent.layout.height > 0)}
+        onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
+        onMapReady={() => setReady(true)}
         initialRegion={initialRegion}
         userInterfaceStyle={darkMode ? 'dark' : 'light'}
         showsMyLocationButton={false}
         onLongPress={(event) => onPin(event.nativeEvent.coordinate)}
       >
-        {route?.paths.map((path, index) => (
+        {ready && route?.paths.map((path, index) => (
           <Polyline key={index} coordinates={path} strokeColor={darkMode ? '#71E6AF' : '#087653'} strokeWidth={6} />
         ))}
-        {fix && (
-          <Marker coordinate={fix.coordinate} title="Vị trí của bạn" anchor={{ x: 0.5, y: 0.5 }} centerOffset={{ x: 0, y: 0 }}>
+        {ready && fix && (
+          <Marker key="gps" identifier="gps" coordinate={fix.coordinate} title="Vị trí của bạn" anchor={{ x: 0.5, y: 0.5 }} centerOffset={{ x: 0, y: 0 }}>
             <View style={styles.locationDot} />
           </Marker>
         )}
-        {destination && <Marker coordinate={destination.coordinate} title={destination.label} pinColor="#D64D45" />}
+        {ready && destination && <Marker key={destination.id} identifier={destination.id}
+          coordinate={destination.coordinate} title={destination.label} description={destination.address}
+          pinColor="#D62626" useLegacyPinView displayPriority="required" zIndex={1000} />}
       </MapView>
 
       <Pressable
@@ -75,7 +82,7 @@ export function MapCanvas({ active, colors, darkMode, fix, destination, route, o
           { backgroundColor: colors.surface, borderColor: colors.line, opacity: !fix || pressed ? 0.7 : 1 },
         ]}
       >
-        <Text accessible={false} style={[styles.locateIcon, { color: fix ? colors.accent : colors.muted }]}>◎</Text>
+        <Text style={{ color: colors.accent, fontSize: 12 }}>Vị trí của tôi</Text>
       </Pressable>
     </View>
   );
@@ -84,7 +91,7 @@ export function MapCanvas({ active, colors, darkMode, fix, destination, route, o
 const styles = StyleSheet.create({
   locationDot: { width: 19, height: 19, borderRadius: 10, borderWidth: 3, borderColor: '#FFF', backgroundColor: '#246EDA' },
   locate: {
-    position: 'absolute', bottom: 30, right: 14, width: 48, height: 48,
+    position: 'absolute', bottom: 30, right: 14, width: 90, height: 44,
     borderWidth: 1, borderRadius: 16, alignItems: 'center', justifyContent: 'center',
     boxShadow: '0 3px 12px rgba(16, 37, 27, 0.18)',
   },

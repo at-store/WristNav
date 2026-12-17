@@ -33,7 +33,7 @@ function WristNav() {
   return (
     <SafeAreaView style={[styles.screen, { backgroundColor: colors.background }]}>
       <StatusBar barStyle={darkMode ? 'light-content' : 'dark-content'} />
-      <View style={tab === 'map' ? styles.screen : styles.hidden}>
+      <View pointerEvents={tab === 'map' ? 'auto' : 'none'} style={tab === 'map' ? styles.screen : styles.covered}>
         <View style={[styles.header, { backgroundColor: colors.hero }]}>
           <Text accessibilityRole="header" style={[styles.brand, { color: colors.onHero }]}>WristNav</Text>
         </View>
@@ -73,6 +73,7 @@ export default function App() {
 const styles = StyleSheet.create({
   screen: { flex: 1 },
   hidden: { display: 'none' },
+  covered: { ...StyleSheet.absoluteFill, opacity: 0 },
   header: { paddingHorizontal: 17, paddingVertical: 8 },
   brand: { fontSize: 22, fontWeight: '800', letterSpacing: -0.55 },
   tabs: { padding: 5, flexDirection: 'row', borderTopWidth: 1, gap: 4 },

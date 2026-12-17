@@ -1,6 +1,13 @@
 export type Coordinate = { latitude: number; longitude: number };
 
-export type Destination = { coordinate: Coordinate; label: string };
+export type Destination = {
+  id: string;
+  coordinate: Coordinate;
+  label: string;
+  address: string;
+  countryCode?: 'vn';
+  source: 'geoapify' | 'apple' | 'pin';
+};
 
 export type RouteStep = {
   id: string;

@@ -30,7 +30,7 @@ export function SettingsScreen({ colors }: { colors: Palette }) {
           Thời gian dự kiến và hạn chế xe máy phụ thuộc dữ liệu bản đồ. Hãy tuân theo biển báo, hạn chế và giao thông thực tế.
         </Text>
       </View>
-      <Text style={[styles.body, { color: colors.muted }]}>WristNav 0.2.0</Text>
+      <Text style={[styles.body, { color: colors.muted }]}>WristNav 0.2.1</Text>
     </ScrollView>
   );
 }

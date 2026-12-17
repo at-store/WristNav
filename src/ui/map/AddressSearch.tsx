@@ -1,14 +1,17 @@
 import { Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { useAddressSearch } from '../../hooks/useAddressSearch';
-import type { Destination } from '../../types/route';
+import type { Coordinate, Destination } from '../../types/route';
+import { distanceBetween } from '../../types/distance';
+import { formatDistance } from '../routeInstructions';
 import { Action } from '../components';
 import type { Palette } from '../theme';
 
-export function AddressSearch({ colors, search, onChoose }: {
+export function AddressSearch({ colors, search, onChoose, origin }: {
   colors: Palette;
   search: ReturnType<typeof useAddressSearch>;
   onChoose: (destination: Destination) => void;
+  origin?: Coordinate;
 }) {
   function submit() {
     Keyboard.dismiss();
@@ -38,6 +41,9 @@ export function AddressSearch({ colors, search, onChoose }: {
           Đang tìm địa chỉ…
         </Text>
       )}
+      {search.state.status === 'empty' && <Text style={[styles.notice, { color: colors.text, backgroundColor: colors.surface }]}>
+        Không tìm thấy địa điểm tại Việt Nam. Hãy thêm địa chỉ hoặc chọn trên bản đồ.
+      </Text>}
       {search.state.status === 'error' && (
         <View style={[styles.notice, { backgroundColor: colors.surface }]}>
           <Text accessibilityLiveRegion="polite" style={{ color: colors.danger }}>{search.state.message}</Text>
@@ -56,12 +62,17 @@ export function AddressSearch({ colors, search, onChoose }: {
                 style={[styles.result, { borderColor: colors.line }]}
               >
                 <Text numberOfLines={1} style={[styles.resultTitle, { color: colors.text }]}>{destination.label}</Text>
-                <Text style={{ color: colors.muted }}>{latitude.toFixed(5)}, {longitude.toFixed(5)}</Text>
+                <Text style={{ color: colors.muted }}>{destination.address}</Text>
+                {origin && <Text style={{ color: colors.muted }}>Khoảng {formatDistance(distanceBetween(origin, destination.coordinate))}</Text>}
               </Pressable>
             );
           })}
         </ScrollView>
       )}
+      {!search.autocomplete && search.query.length > 0 && <Text style={[styles.notice, { color: colors.text, backgroundColor: colors.surface }]}>
+        Tìm địa chỉ bằng iOS. Bấm Tìm để xác minh địa chỉ tại Việt Nam.
+      </Text>}
+      {search.autocomplete && <Text style={{ fontSize: 10, color: colors.text }}>© Geoapify · OpenStreetMap</Text>}
     </View>
   );
 }

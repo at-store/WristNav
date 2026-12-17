@@ -1,5 +1,14 @@
 # Lịch sử thay đổi
 
+## 0.2.1
+
+- Sửa tìm kiếm ngoài Việt Nam bằng filter Geoapify và kiểm tra country_code ở client. Fallback iOS bổ sung reverse geocode xác minh mã VN.
+- Bổ sung autocomplete từ 3 ký tự, debounce 400 ms, hủy request và loại bỏ phản hồi cũ. Dùng tên/địa chỉ thực từ API thay cho chuỗi truy vấn.
+- Sửa vòng đời map khi đổi tab. V0.2 dùng display:none, trùng lỗi Fabric tái sử dụng map khiến annotation bị bỏ qua khi native view chưa sẵn sàng. Bản đồ được giữ mounted và marker được thêm sau onMapReady. Cần kiểm chứng bản sửa trên iPhone. [Issue thư viện](https://github.com/react-native-maps/react-native-maps/issues/6053)
+- Camera V0.2 chỉ đợi layout và fit hình học với padding cố định, bỏ qua tọa độ yêu cầu. V0.2.1 đợi map sẵn sàng, fit thêm điểm đi/đến và thêm điều khiển xem lại.
+- Bổ sung ghim đỏ có tên/địa chỉ, key ổn định và ưu tiên hiển thị trên Apple Maps.
+- Thêm xác nhận điểm đến xa hơn 50 km, cảnh báo endpoint lệch trên 150 m và test cho dữ liệu tìm kiếm, trạng thái tuyến và camera.
+
 ## 0.2.0
 
 - Thêm Apple Maps, GPS tiền cảnh và ba tab **Bản đồ**, **Kiểm tra đồng hồ**, **Cài đặt**.

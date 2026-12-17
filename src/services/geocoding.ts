@@ -1,41 +1,58 @@
-import { geocodeAsync } from 'expo-location';
+import { geocodeAsync, reverseGeocodeAsync } from 'expo-location';
 
-import { isCoordinate, type Coordinate } from '../types/route';
+import { isCoordinate, type Destination } from '../types/route';
+import { vietnamCode } from './placeSearch';
 
 let nativeRequestPending = false;
-let nextSearchAt = 0;
 
-export async function findAddresses(address: string, signal: AbortSignal): Promise<Coordinate[]> {
+export async function findAddresses(address: string, signal: AbortSignal): Promise<Destination[]> {
   if (signal.aborted) return [];
-  if (nativeRequestPending || Date.now() < nextSearchAt) {
-    throw new Error('Tìm kiếm đang bận. Hãy đợi một lát rồi thử lại.');
-  }
-
+  if (nativeRequestPending) throw new Error('iOS đang xử lý tìm kiếm trước. Hãy thử lại sau.');
   nativeRequestPending = true;
-  nextSearchAt = Date.now() + 2_000;
+  let timedOut = false;
 
-  // Expo's native geocoder cannot be aborted. Discard its late result and keep
-  // requests serialized until the native call settles.
-  const lookup = Promise.resolve()
-    .then(() => geocodeAsync(address))
-    .then((results) => results
-      .map(({ latitude, longitude }) => ({ latitude, longitude }))
-      .filter(isCoordinate)
-      .slice(0, 5))
-    .catch(() => {
-      throw new Error('iOS không thể tìm địa chỉ. Hãy kiểm tra kết nối hoặc thử lại sau.');
-    })
-    .finally(() => { nativeRequestPending = false; });
+  // Expo's native geocoder cannot be aborted. Keep it serialized and stop
+  // before the next reverse lookup if the user cancels.
+  async function lookup() {
+    const places: Destination[] = [];
+    const query = /(?:việt nam|viet nam|vietnam)\s*$/iu.test(address) ? address : `${address}, Việt Nam`;
+    const locations = await geocodeAsync(query);
+    for (const { latitude, longitude } of locations.filter(isCoordinate).slice(0, 6)) {
+      if (signal.aborted || timedOut) break;
+      const coordinate = { latitude, longitude };
+      const results = await reverseGeocodeAsync(coordinate);
+      const place = results.find((result) => vietnamCode(result.isoCountryCode));
+      if (!place) continue;
+      const street = [place.streetNumber, place.street].filter(Boolean).join(' ');
+      const fullAddress = place.formattedAddress?.trim() ||
+        [...new Set([street, place.district, place.city, place.region, place.country ?? 'Việt Nam'].filter(Boolean))].join(', ');
+      const label = place.name?.trim() || street || fullAddress;
+      if (label && fullAddress && !places.some((item) => item.address === fullAddress && item.label === label)) {
+        places.push({
+          id: `apple:${latitude},${longitude}`, coordinate, label, address: fullAddress, countryCode: 'vn', source: 'apple',
+        });
+      }
+    }
+    return places;
+  }
 
   let timeout: ReturnType<typeof setTimeout> | undefined;
   let cancel: (() => void) | undefined;
-  const stop = new Promise<Coordinate[]>((resolve, reject) => {
+  const stop = new Promise<Destination[]>((resolve, reject) => {
     cancel = () => resolve([]);
     signal.addEventListener('abort', cancel);
-    timeout = setTimeout(() => reject(new Error('Tìm địa chỉ quá lâu. Hãy thử lại hoặc chọn trên bản đồ.')), 10_000);
+    timeout = setTimeout(() => {
+      timedOut = true;
+      reject(new Error('iOS phản hồi quá chậm. Hãy thử lại hoặc ghim điểm trên bản đồ.'));
+    }, 10_000);
   });
   try {
-    return await Promise.race([lookup, stop]);
+    return await Promise.race([
+      lookup().catch(() => {
+        throw new Error('iOS không thể tìm và xác minh địa chỉ. Hãy kiểm tra mạng hoặc thử lại.');
+      }).finally(() => { nativeRequestPending = false; }),
+      stop,
+    ]);
   } finally {
     clearTimeout(timeout);
     if (cancel) signal.removeEventListener('abort', cancel);
