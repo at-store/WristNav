@@ -50,7 +50,7 @@ export function autocompleteURL(key: string, query: string, bias?: Coordinate) {
   return `https://api.geoapify.com/v1/geocode/autocomplete?${parameters.toString()}`;
 }
 
-export async function geoapifyAutocomplete(query: string, signal: AbortSignal, bias?: Coordinate) {
+export async function geoapifyAutocomplete(query: string, signal: AbortSignal, bias?: Coordinate, key = geoapifyKey) {
   if (signal.aborted) return [];
   const request = new AbortController();
   const abort = () => request.abort();
@@ -58,7 +58,7 @@ export async function geoapifyAutocomplete(query: string, signal: AbortSignal, b
   let timedOut = false;
   const timeout = setTimeout(() => { timedOut = true; abort(); }, timeoutMs);
   try {
-    const response = await fetch(autocompleteURL(geoapifyKey, query, bias), { signal: request.signal });
+    const response = await fetch(autocompleteURL(key, query, bias), { signal: request.signal });
     if (response.status === 429) throw new Error('Geoapify đã giới hạn yêu cầu. Hãy thử lại sau.');
     if (response.status === 401 || response.status === 403) throw new Error('Hãy kiểm tra API key Geoapify và giới hạn của key.');
     if (!response.ok) throw new Error(`Geoapify không thể tìm địa điểm (HTTP ${response.status}).`);

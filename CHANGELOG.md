@@ -1,5 +1,17 @@
 # Lịch sử thay đổi
 
+## 0.3.2
+
+- Cấu hình ứng dụng iOS độc lập với bundle ID `com.hoangpixel.wristnav`, biểu tượng và màn hình khởi động.
+- Thêm workflow GitHub Actions chạy thủ công để kiểm tra và đóng gói IPA Release chưa ký. Bổ sung hướng dẫn hạn mức miễn phí, AltStore Classic và gia hạn chữ ký.
+- Nhập và lưu Geoapify key trên iPhone bằng SecureStore.
+
+## 0.3.1
+
+- Thêm phiên GPS nền tùy chọn trên iOS độc lập, kiểm tra quyền Luôn luôn, dùng một nguồn vị trí và checkpoint cục bộ.
+- Dùng lại engine tính tuyến xe máy và Notification Manager khi xử lý mẫu nền. Dừng vị trí khi tạm dừng, tới đích hoặc kết thúc.
+- Ghi nhận v0.3.0.1 tại commit `94b9911` đã được người dùng thử thành công trên iPhone và Redmi Watch 5 Active M2351W1.
+
 ## 0.3.0.1
 
 - Hiển thị tuyến chính và tối đa hai tuyến thay thế của Valhalla. Chọn tuyến trên bản đồ hoặc danh sách trước khi dẫn đường và mô phỏng.

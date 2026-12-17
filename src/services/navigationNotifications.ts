@@ -6,7 +6,8 @@ type Notice = {
   read: () => TurnReading | undefined;
 };
 
-type Delivery = { event: NavigationEvent; turn?: TurnReading };
+export type Delivery = { event: NavigationEvent; turn?: TurnReading };
+export type DeliveryCheckpoint = { lastSent: number | null; covered?: { key: string; until: number } };
 
 export const notificationModes = [
   { value: 'minimal', label: 'Ít' },
@@ -23,6 +24,7 @@ export function createNavigationNotifications(
   let info: Notice | undefined;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let sending = false;
+  let inFlight: Promise<void> | undefined;
   let epoch = 0;
   let lastSent = -Infinity;
   let covered: { key: string; until: number } | undefined;
@@ -78,7 +80,7 @@ export function createNavigationNotifications(
     sending = true;
     // Capture the payload used just before iOS scheduling, not when enqueued.
     let delivered: Delivery | undefined;
-    void send(() => { delivered = fresh(); return delivered; }).then((accepted) => {
+    inFlight = send(() => { delivered = fresh(); return delivered; }).then((accepted) => {
       if (!accepted) return;
       lastSent = now();
       if (generation === epoch && delivered?.turn?.following) {
@@ -90,12 +92,19 @@ export function createNavigationNotifications(
       }
     }).catch(() => {}).finally(() => {
       sending = false;
+      inFlight = undefined;
       pump();
     });
   }
 
   return {
     clear,
+    flush: () => inFlight,
+    checkpoint: (): DeliveryCheckpoint => ({ lastSent: Number.isFinite(lastSent) ? lastSent : null, covered }),
+    restore(checkpoint: DeliveryCheckpoint) {
+      lastSent = checkpoint.lastSent ?? -Infinity;
+      covered = checkpoint.covered;
+    },
     mode: () => mode,
     setMode(value: NotificationMode) {
       mode = value;

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useKeepAwake } from 'expo-keep-awake';
 import { Alert, Keyboard, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -16,7 +16,8 @@ import { useLiveNavigation } from '../hooks/useLiveNavigation';
 import type { Simulation } from '../services/gpsSimulator';
 import type { NotificationMode } from '../services/navigation';
 import { distanceBetween } from '../types/distance';
-import { endpointWarningMeters } from '../services/routePlanning';
+import { endpointWarningMeters, type RoutePreview } from '../services/routePlanning';
+import { backgroundSession, canUseBackgroundLocation, isExpoGo } from '../services/backgroundLocation';
 import MapView from 'react-native-maps';
 import { detailRegion, framePoints, mapInsets } from '../ui/map/camera';
 import type { Palette } from '../ui/theme';
@@ -42,7 +43,7 @@ const navigationLabels = {
   error: 'Tạm mất chỉ dẫn. Đang chờ vị trí và lần thử lại.',
 };
 
-export function MapScreen({ active, colors, darkMode, notifications, simulation, keepAwake, notificationMode }: {
+export function MapScreen({ active, colors, darkMode, notifications, simulation, keepAwake, notificationMode, geoapifyKey }: {
   active: boolean;
   colors: Palette;
   darkMode: boolean;
@@ -50,24 +51,44 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
   simulation: Simulation;
   keepAwake: boolean;
   notificationMode: NotificationMode;
+  geoapifyKey?: string;
 }) {
   const [liveSession, setLiveSession] = useState(false);
-  const location = useForegroundLocation(active && !(simulation.enabled && liveSession), liveSession);
+  const [startingBackground, setStartingBackground] = useState<RoutePreview>();
+  const background = useSyncExternalStore(backgroundSession.subscribe, backgroundSession.snapshot);
+  const location = useForegroundLocation(active && (!canUseBackgroundLocation || background.ready) &&
+    !background.ownsLocation && !startingBackground && !(simulation.enabled && liveSession), liveSession);
   const planner = useRoutePlanner(active);
   const [showSteps, setShowSteps] = useState(false);
   const [pickingVia, setPickingVia] = useState(false);
   const fix = location.state.status === 'ready' ? location.state.fix : undefined;
-  const live = useLiveNavigation(active, fix, simulation, notifications.sendNavigation, setLiveSession, notificationMode);
+  const foreground = useLiveNavigation(active && !background.ownsLocation, fix, simulation, notifications.sendNavigation, setLiveSession, notificationMode);
+  const live = background.ownsLocation ? { state: background.state, pause: backgroundSession.pause,
+    resume: backgroundSession.resume, end: backgroundSession.end } : foreground;
   const navigating = live.state.status !== 'idle';
   const [follow, setFollow] = useState(false);
-  const mapFix = simulation.enabled && navigating ? live.simFix : fix;
+  const mapFix = background.ownsLocation ? background.fix : simulation.enabled && navigating ? foreground.simFix : fix;
   const [biasAllowed, setBiasAllowed] = useState(false);
-  const search = useAddressSearch(active, biasAllowed ? fix?.coordinate : undefined);
+  const search = useAddressSearch(active, biasAllowed ? fix?.coordinate : undefined, geoapifyKey);
   const map = useRef<MapView>(null);
   const [mapHeight, setMapHeight] = useState(400);
   const route = live.state.route ?? (planner.state.status === 'ready' ? planner.state.route : undefined);
   const routing = planner.state.status === 'loading';
   const tracking = live.state.status === 'navigating' && live.state.reliable;
+  const restoredTarget = background.state.route?.target;
+  const restoredDestination = useMemo<Destination | undefined>(() => restoredTarget && ({
+    id: 'restored-destination', coordinate: restoredTarget, label: 'Điểm đến', address: '', source: 'pin',
+  }), [restoredTarget]);
+
+  useEffect(() => {
+    if (canUseBackgroundLocation && active) void backgroundSession.checkPermission();
+  }, [active]);
+
+  useEffect(() => {
+    if (startingBackground) {
+      void backgroundSession.start(startingBackground, notificationMode).finally(() => setStartingBackground(undefined));
+    }
+  }, [startingBackground, notificationMode]);
 
   useEffect(() => {
     if (active && follow && tracking && mapFix) {
@@ -107,7 +128,7 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
 
   function openSettings() {
     void Linking.openSettings().catch(() => {
-      Alert.alert('Không mở được Cài đặt', 'Hãy mở Cài đặt iOS để kiểm tra quyền vị trí của Expo Go.');
+      Alert.alert('Không mở được Cài đặt', 'Hãy mở Cài đặt iOS để kiểm tra quyền vị trí của ứng dụng.');
     });
   }
 
@@ -118,14 +139,14 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
         if (event.nativeEvent.layout.height > 0) setMapHeight(event.nativeEvent.layout.height);
       }}>
         <MapCanvas active={active} colors={colors} darkMode={darkMode} fix={mapFix}
-          mapRef={map} destination={planner.destination} route={route} onPin={navigating ? undefined : pin}
+          mapRef={map} destination={planner.destination ?? restoredDestination} route={route} onPin={navigating ? undefined : pin}
           routes={navigating ? undefined : planner.state.routes}
           via={navigating ? route?.via : planner.state.via} onSelectRoute={navigating ? undefined : planner.selectRoute}
           onPan={() => setFollow(false)} onLocate={() => setFollow(navigating)} />
         {!navigating && <AddressSearch colors={colors} search={search} onChoose={choose} origin={fix?.coordinate} />}
         {navigating && (
           <View pointerEvents="none" style={[styles.guidance, { backgroundColor: colors.hero }]}>
-            <Text style={{ color: colors.onHero }}>{simulation.enabled ? 'MÔ PHỎNG GPS · ' : ''}{navigationLabels[live.state.status]}</Text>
+            <Text style={{ color: colors.onHero }}>{!background.ownsLocation && simulation.enabled ? 'MÔ PHỎNG GPS · ' : ''}{navigationLabels[live.state.status]}</Text>
             {live.state.next && live.state.reliable && <>
               <Text style={[styles.maneuver, { color: colors.onHero }]}>
                 {[9, 10, 11, 18, 20, 23, 37].includes(live.state.next.step.type) ? '↱' :
@@ -144,6 +165,10 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
         contentContainerStyle={styles.panelContent}
         keyboardShouldPersistTaps="handled"
       >
+        <Text style={{ color: colors.muted }}>{isExpoGo ? 'Expo Go · GPS tiền cảnh' : 'WristNav độc lập'}
+          {background.ownsLocation && ' · Phiên GPS nền'}</Text>
+        {background.message && <Text style={{ color: colors.muted }}>{background.message}</Text>}
+        {startingBackground && <Text style={{ color: colors.muted }}>Đang xin quyền GPS nền…</Text>}
         {navigating ? <>
           <Text style={{ color: colors.text }}>{live.state.reliable ? 'GPS đủ tin cậy' : 'Đang chờ vị trí GPS đáng tin cậy'}
             {live.state.speed !== undefined ? ` · ${Math.round(live.state.speed * 3.6)} km/h` : ''}
@@ -153,7 +178,12 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
             {live.state.seconds !== undefined && live.state.eta !== undefined
               ? ` · ${formatDuration(live.state.seconds)} · đến khoảng ${new Date(live.state.eta).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })}` : ''}
           </Text>}
-          <Text style={{ color: colors.muted }}>Dẫn đường chỉ hoạt động khi WristNav ở tiền cảnh.</Text>
+          <Text style={{ color: colors.muted }}>{background.ownsLocation
+            ? 'GPS nền có thể dừng nếu bạn buộc đóng WristNav.'
+            : 'Phiên này theo dõi GPS khi WristNav ở tiền cảnh.'}</Text>
+          {background.ownsLocation && background.outcome && <Text style={{ color: colors.muted }}>
+            {background.outcome.label} · {background.outcome.accepted ? 'iOS đã chấp nhận' : 'Gửi thông báo thất bại'}
+          </Text>}
           <View style={styles.line}>
             {live.state.status !== 'arrived' && <Action colors={colors} disabled={false}
               label={live.state.status === 'paused' ? 'Tiếp tục' : 'Tạm dừng'}
@@ -253,13 +283,18 @@ export function MapScreen({ active, colors, darkMode, notifications, simulation,
             {planner.state.via && <Action label="Bỏ điểm trung gian" disabled={false} colors={colors}
               onPress={() => { planner.chooseVia(); setPickingVia(false); }} />}
             {pickingVia && <Text style={{ color: colors.muted }}>Nhấn giữ trên bản đồ để đặt điểm trung gian.</Text>}
-            {route && <Action label="Bắt đầu dẫn đường" disabled={!simulation.enabled && !fix} colors={colors}
+            {route && <Action label="Bắt đầu dẫn đường" disabled={Boolean(startingBackground) || (!simulation.enabled && !fix)} colors={colors}
               onPress={() => {
                 if (route.offsets.end > endpointWarningMeters && !simulation.enabled) {
                   Alert.alert('Điểm cuối lệch khỏi điểm đến', 'Hãy chọn lại điểm đến gần đường có thể đi trước khi bắt đầu.');
                   return;
                 }
-                search.dismiss(); setPickingVia(false); setShowSteps(false); setLiveSession(true); setFollow(true); live.start(route);
+                search.dismiss(); setPickingVia(false); setShowSteps(false); setLiveSession(true); setFollow(true); foreground.start(route);
+              }} />}
+            {route && canUseBackgroundLocation && !simulation.enabled && <Action label="Bắt đầu với GPS nền"
+              disabled={!fix || Boolean(startingBackground) || route.offsets.end > endpointWarningMeters} colors={colors}
+              onPress={() => {
+                search.dismiss(); setShowSteps(false); setPickingVia(false); setFollow(true); setStartingBackground(route);
               }} />}
             {route && (
               <Action label={`Xem ${route.steps.length} bước`} onPress={() => setShowSteps(true)} disabled={false} colors={colors} />

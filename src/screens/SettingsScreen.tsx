@@ -1,4 +1,6 @@
-import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { useState } from 'react';
+import { Alert, Linking, ScrollView, StyleSheet, Switch, Text, TextInput, View } from 'react-native';
+import { canUseBackgroundLocation, isExpoGo } from '../services/backgroundLocation';
 import type { Simulation } from '../services/gpsSimulator';
 import type { NotificationMode } from '../services/navigation';
 import { notificationModes } from '../services/navigationNotifications';
@@ -7,7 +9,8 @@ import { routingEndpoint } from '../services/routing/valhalla';
 import { Action, SectionTitle } from '../ui/components';
 import type { Palette } from '../ui/theme';
 
-export function SettingsScreen({ colors, simulation, setSimulation, keepAwake, setKeepAwake, notificationMode, setNotificationMode }: {
+export function SettingsScreen({ colors, simulation, setSimulation, keepAwake, setKeepAwake, notificationMode, setNotificationMode,
+  geoapifyConfigured, updateGeoapifyKey }: {
   colors: Palette;
   simulation: Simulation;
   setSimulation: (value: Simulation) => void;
@@ -15,7 +18,22 @@ export function SettingsScreen({ colors, simulation, setSimulation, keepAwake, s
   setKeepAwake: (value: boolean) => void;
   notificationMode: NotificationMode;
   setNotificationMode: (value: NotificationMode) => void;
+  geoapifyConfigured: boolean;
+  updateGeoapifyKey: (value: string) => Promise<void>;
 }) {
+  const [keyInput, setKeyInput] = useState('');
+  const [saving, setSaving] = useState(false);
+  async function saveKey(value: string) {
+    setSaving(true);
+    try {
+      await updateGeoapifyKey(value);
+      setKeyInput('');
+    } catch {
+      Alert.alert('Không lưu được API key');
+    } finally {
+      setSaving(false);
+    }
+  }
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>Cài đặt</Text>
@@ -23,7 +41,7 @@ export function SettingsScreen({ colors, simulation, setSimulation, keepAwake, s
         <SectionTitle colors={colors}>Dẫn đường</SectionTitle>
         <Text style={{ color: colors.text }}>Giữ màn hình sáng trong phiên dẫn đường</Text>
         <Switch accessibilityLabel="Giữ màn hình sáng" value={keepAwake} onValueChange={setKeepAwake} />
-        <Text style={{ color: colors.muted }}>Expo Go chỉ dẫn đường khi ứng dụng ở tiền cảnh.</Text>
+        <Text style={{ color: colors.muted }}>{isExpoGo ? 'Expo Go · Chỉ dẫn đường ở tiền cảnh.' : 'WristNav độc lập · Có thể bật GPS nền khi bắt đầu dẫn đường.'}</Text>
         <Text style={{ color: colors.text }}>Mức thông báo chỉ đường</Text>
         <View style={styles.buttons}>
           {notificationModes.map(({ value, label }) => <Action key={value} label={label} colors={colors}
@@ -70,7 +88,18 @@ export function SettingsScreen({ colors, simulation, setSimulation, keepAwake, s
           Thời gian dự kiến và hạn chế xe máy phụ thuộc dữ liệu bản đồ. Hãy tuân theo biển báo, hạn chế và giao thông thực tế.
         </Text>
       </View>
-      <Text style={[styles.body, { color: colors.muted }]}>WristNav 0.3.0.1</Text>
+      {canUseBackgroundLocation && <View style={[styles.card, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+        <SectionTitle colors={colors}>Geoapify</SectionTitle>
+        <Text style={{ color: colors.muted }}>{geoapifyConfigured ? 'Đã lưu key trên iPhone này.' : 'Chưa có key. WristNav dùng dịch vụ tìm địa chỉ của iOS.'}</Text>
+        <TextInput accessibilityLabel="Geoapify API key" placeholder="Nhập key mới" placeholderTextColor={colors.muted}
+          secureTextEntry autoCapitalize="none" autoCorrect={false} value={keyInput} onChangeText={setKeyInput}
+          style={[styles.keyInput, { color: colors.text, borderColor: colors.line }]} />
+        <View style={styles.buttons}>
+          <Action label="Lưu key" colors={colors} disabled={saving || !keyInput.trim()} onPress={() => void saveKey(keyInput)} />
+          <Action label="Xóa key" colors={colors} disabled={saving || !geoapifyConfigured} onPress={() => void saveKey('')} />
+        </View>
+      </View>}
+      <Text style={[styles.body, { color: colors.muted }]}>WristNav 0.3.2</Text>
     </ScrollView>
   );
 }
@@ -83,4 +112,5 @@ const styles = StyleSheet.create({
   endpoint: { fontSize: 13, fontWeight: '600' },
   action: { alignSelf: 'flex-start' },
   buttons: { flexDirection: 'row', flexWrap: 'wrap', gap: 6 },
+  keyInput: { borderWidth: 1, borderRadius: 8, minHeight: 44, paddingHorizontal: 10 },
 });
