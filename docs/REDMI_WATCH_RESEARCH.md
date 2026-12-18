@@ -8,6 +8,91 @@ Người dùng xác nhận Redmi Watch 5 Active **M2351W1** đang chạy firmwar
 
 **Quyết định:** tiếp tục dùng thông báo iOS làm kênh dẫn đường. Trong tài liệu đã tra cứu, chưa tìm thấy SDK, API nhận dữ liệu dẫn đường, hay cơ chế triển khai app bên thứ ba chính thức cho bản Global của **Watch 5 Active**. Kết quả BLE, mặt đồng hồ tùy chỉnh và giao diện preview trên iPhone đều có thể nghiên cứu độc lập.
 
+## Phase 6.2 · Kiểm tra hỗ trợ chính thức và quyết định tiếp theo
+
+Đối chiếu ngày **18/12/2026** từ baseline WristNav `6c473a6`. Tạm đóng hướng thử giao tiếp dữ liệu và cài app native trên **Redmi Watch 5 Active M2351W1 Global 2.2.111**. Không lên lịch lặp lại các đợt quét hoặc discovery để xác minh Protobuf. Mở lại khi Xiaomi xác nhận đường cài và API cho đúng model, firmware, vùng và hệ điều hành điện thoại, hoặc có demo công khai chạy trên firmware gốc đúng mẫu mà vẫn giữ ghép nối Mi Fitness. Nếu demo chỉ chứng minh cài và chạy được app, chỉ mở lại việc đánh giá giao diện; giao tiếp iOS vẫn cần bằng chứng riêng.
+
+### Bằng chứng mới so với Phase 6.1
+
+| Phạm vi | Kết quả kiểm tra | Giá trị quyết định |
+| --- | --- | --- |
+| Danh tính model | Hồ sơ tuân thủ chính thức Xiaomi ghi **Redmi Watch 5 Active M2351W1**, **Redmi Watch 5 Lite M2352W1** và **Redmi Watch 5 M2462W1**. Danh mục bên thứ ba liên hệ 2.2.111 Global với `n65agl`; chứng nhận của Xiaomi xác nhận model phần cứng, không xác nhận mã vùng đang cài trên chiếc đồng hồ. [Xiaomi · Global Compliance][xiaomi-compliance] · [Danh mục firmware 2.2.111][xmfirmware-22111] | Đối chiếu được chính xác mục **REDMI Watch 5** trong danh sách Vela. Mục đó không áp dụng cho **Watch 5 Active**. |
+| Xiaomi Vela Quick App | Danh sách màn hình Vela và ma trận API tải dữ liệu đều có **REDMI Watch 5**. Hai trang không có 5 Active hoặc M2351W1, và không đưa thông tin firmware 2.2.111 cho mẫu cần thử. Ma trận `system.bluetooth` còn ghi **REDMI Watch 5** không hỗ trợ API Bluetooth từ app trên đồng hồ. Đây là một API riêng với Interconnect. Trang Interconnect mô tả ghép app Android đồng hành theo package và chữ ký, chưa công bố đường tương đương cho iOS hoặc hỗ trợ M2351W1 Global. [Xiaomi · Danh sách màn hình Vela][vela-devices] · [Ma trận tải dữ liệu][vela-download-api] · [Ma trận Bluetooth][vela-bluetooth-api] · [Interconnect][vela-interconnect] | **Chưa có xác nhận hỗ trợ** cho 5 Active. Thiếu tên trong những danh sách công khai đã rà chưa tương đương với tuyên bố chính thức thiết bị không hỗ trợ. |
+| Xiaomi Wear SDK | Tài liệu public **Xiaomi Wear Third-party App Capability Open Interface v1.4** liên kết từ Interconnect mô tả SDK Android, truy vấn thiết bị kết nối, quyền và trạng thái cài app trên đồng hồ. Không có ma trận model/firmware/vùng cho các API đó trong tài liệu đã rà. Hướng dẫn MiHealthKit mới hơn liên quan dữ liệu sức khỏe và tập luyện qua dịch vụ hệ thống, chưa cung cấp đường cài mini-app hoặc truyền chỉ dẫn vào thiết bị này. [Xiaomi · Wear SDK v1.4][xiaomi-wear-sdk] · [MiHealthKit][xiaomi-healthkit] | **Chưa xác minh tương thích** với M2351W1 Global 2.2.111 kể cả trên Android. Chưa có SDK iOS phù hợp trong các nguồn đã kiểm tra. |
+| ProbeWatch #20 và #21 | Kiểm tra lại GitHub ngày 18/12. Cả hai vẫn **Open**, **0 bình luận**, cập nhật lần cuối lần lượt **28/11/2026 23:33:23 UTC** và **23:33:29 UTC**. #20 theo dõi định dạng, binding và đường cài QJS. #21 phụ thuộc #20 và theo dõi demo tương tác. Nhánh mặc định vẫn ở `c798cd0`, cùng mốc đã rà ở Phase 6.1. PR #23 đã merge trước đó, ghi lại phân tích bộ xử lý cài đặt còn điểm chưa xác định; không có demo QJS chạy trên đồng hồ hoặc kênh điện thoại mới trong các nguồn đã kiểm tra. [Issue #20][probe-qjs-20] · [Issue #21][probe-qjs-21] · [PR #23][probe-install-pr] · [Mốc upstream][probe-checked-head] | **Không có tiến triển thiết bị mới được công bố** để mở lại hướng native. |
+
+Thông báo trên iPhone và metadata GATT là các kết quả đã biết ở Phase 5 và 6.1. Phase 6.2 xác minh thêm danh tính hai model mang tên gần giống, phạm vi của tài liệu SDK và trạng thái upstream. Phase này không bổ sung bằng chứng về đường truyền native hoặc phép cài mini-app.
+
+### Câu hỏi tiếng Anh để người dùng tự gửi
+
+**Gửi bộ phận Xiaomi Vela hoặc Xiaomi Wear SDK**
+
+**Subject:** Official mini-app and phone companion support for Redmi Watch 5 Active M2351W1 Global
+
+> I maintain WristNav, an iPhone navigation app. Our Redmi Watch 5 Active is model M2351W1, Global firmware 2.2.111, paired to an iPhone through Mi Fitness. Could you confirm whether this exact model, firmware and region support installing a third-party Vela Quick App or another officially supported mini-app? If supported, which public compatibility list, development or distribution workflow, and Mi Fitness version apply?
+>
+> Can such an app receive live turn direction, distance and street name from a third-party phone app while keeping the existing Mi Fitness pairing? Is there a documented iOS companion SDK or API, or is the integration Android-only? Please point us to the applicable requirements, package/signing rules and a public sample. We only need the manufacturer-supported interface and do not need access to account credentials, private keys or firmware internals.
+
+**Gửi nhóm ProbeWatch**
+
+**Subject:** Public test evidence for QJS mini-apps on stock M2351W1 firmware 2.2.111
+
+> Has anyone tested a minimal interactive mini-app on an unmodified Redmi Watch 5 Active M2351W1 Global running 2.2.111 since issues #20 and #21 were opened? If so, could you point us to a public result and clarify whether it covers package installation, app launch and on-device rendering, or only static firmware analysis?
+>
+> Is there public evidence that such an app can receive and display one non-sensitive value from an ordinary iOS or Android companion while the watch remains paired in Mi Fitness? If the result is about Bluetooth, which transport and phone OS were verified? A pointer to a supported interface or a short statement of what remains unverified would help us decide whether to continue. Please omit credentials, device identifiers and private packet captures.
+
+### Android dự phòng · Chỉ thử khi có câu hỏi cần Android trả lời
+
+Thiết bị dự kiến là **Redmi Note 9 Pro M2003J6B2G, Android 12, MIUI 14.0.3**, theo thông tin người dùng. Chưa chạy các bước dưới đây. Ưu tiên dùng máy hiện có, miễn phí, không cần Android Studio và giữ đồng hồ ghép nối với iPhone.
+
+| Bước | Thao tác và tiêu chí |
+| --- | --- |
+| 1. Xác nhận môi trường | Xem model, phiên bản Android và MIUI trong **Giới thiệu điện thoại**. Nếu cần xác nhận SDK API 31 từ Windows, dùng Android SDK Platform-Tools bản ZIP của Google, USB Debugging và cửa sổ PowerShell trong thư mục giải nén. Hai lệnh tùy chọn bên dưới chỉ đọc model và mức API. Tắt USB Debugging khi xong. Không thu thập log hệ thống toàn bộ hoặc serial. [Android · Platform-Tools][android-platform-tools] · [ADB][android-adb] |
+| 2. Kiểm tra UI và thông báo trên chính Android | Dùng Expo Go tương thích SDK 58, chạy `npm.cmd start -- --clear` trên Windows rồi quét mã QR cùng mạng Wi-Fi. Kiểm tra Watch Lab hiển thị nguồn mô phỏng. Có thể thử gửi thông báo cục bộ và ghi nhận nó có xuất hiện trên **Redmi Note 9 Pro** hay không. Đây là smoke test Android cho UI và lập lịch, không đo đồng hồ nhận thông báo hay khả năng dùng module native. [Expo · Local notifications trong Expo Go][expo-notifications-58] |
+| 3. Chỉ quét thụ động nếu cần phân biệt khả năng nhìn thấy quảng bá | Dùng nRF Connect for Mobile từ Nordic và quyền Nearby Devices, với một thiết bị BLE đã biết làm đối chứng. Chỉ dùng màn hình **Scan**, giới hạn khoảng 10 giây mỗi lượt, giữ Mi Fitness kết nối trên iPhone. Ghi số quảng bá và loại UUID, bỏ định danh. Trùng FE95/FDAB hoặc kết quả 0 đều không xác nhận hoặc bác bỏ đúng chiếc đồng hồ, và không giải đáp khả năng chạy SPP hoặc Protobuf. [Nordic · nRF Connect for Mobile][nordic-scan] · [Android · Quyền Bluetooth][android-permissions] |
+| 4. Điểm dừng | Dừng nếu bước sau cần ghép nối, đổi điện thoại quản lý, connect GATT/RFCOMM hoặc cần thông tin xác thực. Khi Xiaomi xác nhận SDK đúng model, ưu tiên một phép truy vấn capability được tài liệu hóa trên thiết bị thử riêng và xin duyệt trước. Không cần cài Android Studio hoặc tạo APK cho ba bước đầu. |
+
+```powershell
+.\adb.exe -d shell getprop ro.product.model
+.\adb.exe -d shell getprop ro.build.version.sdk
+```
+
+### Kế hoạch mock callback GATT trên iOS
+
+Mở rộng **fixture chỉ dùng trong test** dựa trên [watchLab.test.ts](../tests/watchLab.test.ts) nếu được duyệt. `MockWatchTransport` hiện trả kết quả discovery hoặc hủy. Nó chưa biểu diễn tín hiệu dọn kết nối gốc. Dùng đồng hồ giả và fake central manager để điều khiển riêng hai mốc: **kết quả UI** và **callback terminal của kết nối cục bộ**. Các kiểm tra mới sẽ chạy bằng `npm.cmd test` trên Windows. Không sửa Swift hay build IPA cho kế hoạch này.
+
+| Sự kiện giả lập | Điều kiện đạt của mô hình |
+| --- | --- |
+| Dừng khi đang kết nối, khi đang duyệt characteristic, hoặc xuống nền | Kết quả chỉ resolve một lần. Yêu cầu cancel phiên hiện có. Giữ trạng thái chờ callback cục bộ dù UI đã kết thúc. |
+| Hết timeout hoặc hoàn tất trước khi bấm Dừng | Kết quả giữ nguyên lý do `timeout` hoặc `completed`. Sự kiện Dừng/đổi AppState lặp lại không tạo phiên khác hoặc resolve thêm lần nữa. |
+| Callback về trễ, khác thứ tự hoặc sai peripheral | `didConnect` trễ sau cancel chỉ có thể phát sinh yêu cầu hủy tiếp, không bắt đầu discovery. `didFailToConnect` hoặc `didDisconnectPeripheral` của đúng lượt kết thúc chờ; sự kiện của lượt cũ hoặc peripheral khác không được mở khóa lượt đang theo dõi. |
+| Chưa có callback, Bluetooth tắt hoặc quyền bị thu hồi | UI báo kết quả của lượt riêng. Mô hình ghi native cleanup chưa xác minh khi thiếu callback. Bluetooth không còn sẵn sàng thì ngừng công việc, xóa mục chọn cũ và không tái kết nối. Lượt thử sau cần tra cứu mới và người dùng xác nhận. |
+
+Mock cho phép kiểm tra thứ tự và bất biến của logic. Chỉ log callback đúng lượt từ bản native trên iPhone, nếu sau này được phê duyệt riêng, mới xác nhận việc giải phóng kết nối cục bộ trong ca thực tế. [Apple · Hủy kết nối cục bộ][apple-cancel]
+
+### Ưu tiên cải tiến iOS trong khi tạm dừng native
+
+1. **Chẩn đoán bàn giao thông báo.** Giữ nút gửi sau 10 giây và bổ sung luồng kiểm tra với iPhone khóa. Hiển thị riêng quyền iOS, yêu cầu đã được iOS chấp nhận và người dùng xác nhận thấy nội dung trên đồng hồ. Nhắc kiểm tra Share System Notifications, Mi Fitness, Focus và Lịch tóm tắt nếu iPhone nhận trễ. Dùng cách gọi theo bản Expo Go hoặc standalone đang chạy. Đây là cải tiến ưu tiên vì có thể kiểm tra bằng IPA hiện tại trước khi sửa app. [Apple · Cài đặt thông báo][apple-notification-settings]
+2. **Đo khả năng đọc trên màn hình Redmi.** Tận dụng test mô phỏng đã có để so sánh thông báo tại hai ngã rẽ gần nhau, vòng xuyến, tên đường dài và GPS đổi tuyến. Đặt hướng và khoảng cách ở dòng đầu, dùng dòng hai cho tên đường hoặc thao tác kế tiếp tùy ưu tiên. So sánh độ trễ quan sát, số chỉ dẫn bị cắt và số chỉ dẫn đến sau khi đi qua. Giữ ba mức thông báo, cơ chế giãn cách và gộp hiện có làm mốc trước khi điều chỉnh.
+3. **Xác minh GPS nền và thông báo ngoài thực địa.** Sau khi duyệt, thử một tuyến ngắn với IPA hiện có, lúc màn hình khóa và có mất GPS hoặc reroute. Nhờ người đi cùng quan sát nếu đang di chuyển. So sánh số lần iOS chấp nhận yêu cầu với số thông báo thực sự quan sát được trên đồng hồ, và kiểm tra không có chỉ dẫn cũ sau pause/resume. Kết quả sẽ cho biết cần sửa nội dung, thời điểm gửi hay luồng GPS trước.
+
+Phase 6.2 chỉ thay đổi tài liệu. Câu hỏi chưa được gửi và các phép thử mới chờ người dùng duyệt.
+
+[xiaomi-compliance]: https://www.mi.com/global/support/terms/declaration/
+[xmfirmware-22111]: https://xmfirmwareupdater.com/wearables/redmi-watch-5-active/n65agl/2.2.111/
+[vela-devices]: https://iot.mi.com/vela/quickapp/en/guide/multi-screens/
+[vela-download-api]: https://iot.mi.com/vela/quickapp/en/features/network/request.html
+[vela-bluetooth-api]: https://iot.mi.com/vela/quickapp/en/features/system/bluetooth.html
+[xiaomi-wear-sdk]: https://vela-docs.cnbj1.mi-fds.com/vela-docs/files/%E5%B0%8F%E7%B1%B3%E7%A9%BF%E6%88%B4%E7%AC%AC%E4%B8%89%E6%96%B9APP%E8%83%BD%E5%8A%9B%E5%BC%80%E6%94%BE%E6%8E%A5%E5%8F%A3%E6%96%87%E6%A1%A3_1.4.pdf
+[xiaomi-healthkit]: https://dev.mi.com/xiaomihyperos/documentation/detail?pId=2332
+[probe-install-pr]: https://github.com/cperales/probewatch/pull/23
+[probe-checked-head]: https://github.com/cperales/probewatch/commit/c798cd0f508d6829f941cc5f087ec5460e60b3b3
+[android-platform-tools]: https://developer.android.com/tools/releases/platform-tools
+[android-adb]: https://developer.android.com/tools/adb
+[expo-notifications-58]: https://docs.expo.dev/versions/v58.0.0/sdk/notifications/
+[nordic-scan]: https://www.nordicsemi.com/Products/Development-tools/nRF-Connect-for-mobile
+[apple-notification-settings]: https://support.apple.com/guide/iphone/change-notification-settings-iph7c3d96bab/ios
+
 ## Phase 6.1 · Khả năng giao tiếp native trên iOS
 
 ### Ghi nhận Phase 5.1 trên iPhone thật
@@ -49,7 +134,9 @@ Rà soát [module Swift](../modules/wristnav-bluetooth/ios/WristNavBluetoothModu
 
 Nếu sau này có đường cài app và nhận dữ liệu được hỗ trợ, mũi tên và khoảng cách là phạm vi hiển thị đầu tiên. Tên đường tiếng Việt còn cần kiểm tra font và xuống dòng trên chính màn hình app. ETA cần cập nhật theo trạng thái tuyến và báo dữ liệu cũ khi mất kết nối. Hình học tuyến cần thêm giới hạn kích thước, API vẽ đường, cách chiếu tọa độ và bằng chứng về bộ nhớ cùng tốc độ cập nhật. Hiện chỉ xác nhận được hiển thị nội dung thông báo trên đồng hồ. Việc ghi quỹ đạo tập luyện bằng GPS điện thoại chưa chứng minh API nhận hình học tuyến. [Xiaomi · GPS của Watch 5 Active][xiaomi-gps]
 
-### Quyết định Phase 6.2 và phương án dự phòng
+### Đề xuất ban đầu cho Phase 6.2
+
+Xem kết quả kiểm tra hỗ trợ và quyết định hiện tại ở [Phase 6.2](#phase-62--kiểm-tra-hỗ-trợ-chính-thức-và-quyết-định-tiếp-theo).
 
 **NO-GO cho phép thử trao đổi dữ liệu với đồng hồ.** Để xem xét lại, cần nguồn áp dụng cho **M2351W1 Global/2.2.111** xác nhận endpoint hoặc SDK iOS, thao tác chẩn đoán không đổi trạng thái, quyền hợp lệ của app bên thứ ba và khả năng dùng song song với Mi Fitness. Với giao diện native, cần thêm đường phân phối được hỗ trợ, bằng chứng gói chạy trên thiết bị và API cập nhật nội dung. Không dùng phỏng đoán UUID để vượt qua các điểm nghẽn này.
 
