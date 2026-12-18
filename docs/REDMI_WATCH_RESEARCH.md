@@ -16,6 +16,23 @@ AppState trước đây gọi cùng lệnh tạm dừng cho GPS thật và mô p
 
 Xem [các bước thử Phase 4.1 bằng Expo Go](../README.md#kiểm-thử-phase-41-bằng-expo-go). Phiên mô phỏng có thể tiếp tục sau khi tiến trình Expo Go bị suspend. Buộc đóng hoặc iOS kết thúc tiến trình sẽ mất trạng thái mô phỏng trong bộ nhớ.
 
+### Kết quả kiểm thử thủ công trên iPhone
+
+Người dùng xác nhận **8/8 hạng mục đạt** trên iPhone qua Expo Go với Phase 4.1 tại commit `109e5ad`.
+
+| Hạng mục | Kết quả |
+| --- | --- |
+| Tiến độ tuyến xám/xanh | Đạt |
+| Giao diện Sáng và Tối | Đạt |
+| Khôi phục mô phỏng khi quay về từ nền | Đạt |
+| Khôi phục mô phỏng sau khi khóa rồi mở màn hình | Đạt |
+| Tạm dừng và kết thúc phiên | Đạt |
+| BLE Scan mô phỏng | Đạt |
+| FDAB Lookup mô phỏng | Đạt |
+| GATT Discovery mô phỏng | Đạt |
+
+Các mục Bluetooth trên Expo Go dùng dữ liệu mô phỏng. Discovery bằng CoreBluetooth trên đồng hồ thật và GPS nền ngoài thực địa vẫn cần xác minh riêng trên bản standalone.
+
 ## Phase 4 · Kết quả iPhone thật và GATT Discovery
 
 Ngày **18/12/2026**, người dùng cài thành công IPA Release tại commit `93ab274` từ [GitHub Actions #3](https://github.com/hoangpixel/WristNav/actions/runs/50212407871). Watch Lab chạy **CoreBluetooth thật**, tắt dữ liệu mô phỏng. Redmi Watch 5 Active **M2351W1**, firmware **2.2.111**, đang kết nối với Mi Fitness.
