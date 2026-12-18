@@ -123,8 +123,5 @@ test('a simulated trip keeps its selected route, progress, ETA and queued guidan
   await Promise.resolve();
   assert.equal(reroutes, 1);
   assert.deepEqual(state.route?.target, selected.target);
-  sample({ appState: 'background', mapVisible: false });
-  sample({});
-  assert.equal(state.status, 'paused');
   engine.end();
 });

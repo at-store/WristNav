@@ -262,7 +262,7 @@ export function MapScreen({ appState, mapVisible, colors, darkMode, notification
         routes={navigating ? undefined : planner.state.routes} via={navigating ? route?.via : planner.state.via}
         onSelectRoute={navigating ? undefined : planner.selectRoute} onPan={() => setFollow(false)}
         onLocate={() => setFollow(navigating)} sheetHeight={visibleSheet} overlayHeight={overlayHeight}
-        reducedMotion={reduced} live={navigating} />
+        reducedMotion={reduced} live={navigating} progressMeters={live.state.progressMeters} />
       {!navigating ? (
         <AddressSearch colors={colors} darkMode={darkMode} search={search} onChoose={choose} origin={fix?.coordinate}
           top={top + 8} available={mapHeight - keyboardHeight - top - 70} onHeight={setOverlayHeight} />

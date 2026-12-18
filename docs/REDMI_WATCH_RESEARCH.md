@@ -8,6 +8,14 @@ Người dùng xác nhận Redmi Watch 5 Active **M2351W1** đang chạy firmwar
 
 **Quyết định:** tiếp tục dùng thông báo iOS làm kênh dẫn đường. Trong tài liệu đã tra cứu, chưa tìm thấy SDK, API nhận dữ liệu dẫn đường, hay cơ chế triển khai app bên thứ ba chính thức cho bản Global của **Watch 5 Active**. Kết quả BLE, mặt đồng hồ tùy chỉnh và giao diện preview trên iPhone đều có thể nghiên cứu độc lập.
 
+## Phase 4.1 · Tiến độ tuyến và vòng đời mô phỏng
+
+Quan sát trên Expo Go: đường đã đi vẫn xanh vì MapCanvas nhận toàn bộ hình học mà chưa nhận tiến độ. Navigation Engine giờ xuất quãng đường đơn điệu đã khớp trên tuyến. Bản đồ dùng cùng hình học để nội suy điểm tách. Nền xám ổn định nằm dưới phần xanh còn lại để giữ thứ tự nét khi Apple Maps cập nhật polyline, kể cả đoạn tự giao. Khi tính lại tuyến thành công, tiến độ bắt đầu từ 0 trên hình học mới.
+
+AppState trước đây gọi cùng lệnh tạm dừng cho GPS thật và mô phỏng. Timer bị dừng, nhưng lần trở lại không biết phiên nào bị dừng bởi hệ thống. Phase 4.1 giữ ý định tiếp tục riêng, ngừng timer và xóa chỉ dẫn đang chờ khi xuống nền. Khi trở lại, simulator dùng vị trí và tiến độ đang giữ trong bộ nhớ rồi lấy mẫu từng giây, không bù thời gian đã trôi qua. Tạm dừng hoặc kết thúc thủ công sẽ xóa ý định tự tiếp tục. Cơ chế GPS nền thực tế và Watch Lab vẫn dùng luồng hiện có. GPS nền thực tế chưa được xác minh đầy đủ ngoài thực địa.
+
+Xem [các bước thử Phase 4.1 bằng Expo Go](../README.md#kiểm-thử-phase-41-bằng-expo-go). Phiên mô phỏng có thể tiếp tục sau khi tiến trình Expo Go bị suspend. Buộc đóng hoặc iOS kết thúc tiến trình sẽ mất trạng thái mô phỏng trong bộ nhớ.
+
 ## Phase 4 · Kết quả iPhone thật và GATT Discovery
 
 Ngày **18/12/2026**, người dùng cài thành công IPA Release tại commit `93ab274` từ [GitHub Actions #3](https://github.com/hoangpixel/WristNav/actions/runs/50212407871). Watch Lab chạy **CoreBluetooth thật**, tắt dữ liệu mô phỏng. Redmi Watch 5 Active **M2351W1**, firmware **2.2.111**, đang kết nối với Mi Fitness.

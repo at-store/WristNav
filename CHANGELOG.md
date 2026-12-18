@@ -2,6 +2,9 @@
 
 ## 0.4.0 · Nghiên cứu
 
+- Phase 4.1 hiển thị vệt xám sau điểm tiến độ và tuyến xanh phía trước, dùng quãng đường đã khớp của Navigation Engine cho mô phỏng, GPS thật và GPS nền.
+- Dừng timer mô phỏng trong nền và tự tiếp tục phiên đang chạy khi trở lại iOS, giữ vị trí cũ và tránh phát lại thông báo. Phiên người dùng đã tạm dừng hoặc kết thúc vẫn giữ trạng thái.
+
 - Phase 4 ghi kết quả thực tế của IPA tại `93ab274` trên iPhone với Redmi Watch 5 Active firmware 2.2.111. Tra cứu FDAB trả đúng tên hai lần, quét BLE không nhận diện được đồng hồ.
 - Bổ sung GATT Discovery có xác nhận riêng, giới hạn vào lựa chọn từ lần tra cứu FDAB gần nhất và chỉ thu metadata dịch vụ/characteristic. Hủy kết nối cục bộ khi hoàn tất, hết hạn, dừng hoặc xuống nền.
 - Đặt vùng cuộn tab Đồng hồ dưới safe area trên cùng để nội dung không cuộn vào vùng thanh trạng thái.

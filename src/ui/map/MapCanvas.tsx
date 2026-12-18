@@ -10,7 +10,7 @@ import { automaticFrame, detailRegion, framePoints, mapInsets, type CameraHistor
 import type { Palette } from '../theme';
 import { IconButton } from '../components';
 import { PlaceArtwork, PositionArtwork } from './MapMarkerArtwork';
-import { routeOverlays } from './routeOverlays';
+import { liveRouteOverlays, routeOverlays } from './routeOverlays';
 
 // Overview of Vietnam before obtaining a real device location.
 const initialRegion = { latitude: 16.1, longitude: 106.1, latitudeDelta: 15, longitudeDelta: 12 };
@@ -35,17 +35,19 @@ type Props = {
   overlayHeight: number;
   reducedMotion: boolean;
   live: boolean;
+  progressMeters?: number;
 };
 
 export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, destination, route, routes, via, onSelectRoute, onPin,
-  onPan, onLocate, mapRef: map, sheetHeight, overlayHeight, reducedMotion, live }: Props) {
+  onPan, onLocate, mapRef: map, sheetHeight, overlayHeight, reducedMotion, live, progressMeters = 0 }: Props) {
   const framed = useRef<CameraHistory>({ framed: false });
   const [height, setHeight] = useState(0);
   const [ready, setReady] = useState(false);
   const [mapBearing, setMapBearing] = useState(0);
   const cameraRead = useRef(0);
   const lastSheet = useRef<number | undefined>(undefined);
-  const overlays = useMemo(() => routeOverlays(route, routes, live), [route, routes, live]);
+  const layers = useMemo(() => live && route ? liveRouteOverlays(route) : undefined, [live, route]);
+  const overlays = useMemo(() => layers ? layers(progressMeters) : routeOverlays(route, routes, live), [layers, progressMeters, route, routes, live]);
 
   useEffect(() => {
     if (!active || !height || !ready || !map.current) return;
@@ -94,9 +96,10 @@ export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, de
           // Apple Maps appends overlays on mount and re-adds them on style/coordinate updates.
           // Recreate this stack in order on selection or theme changes, keeping MapView and annotations mounted.
           return <Polyline key={`${darkMode ? 'dark' : 'light'}/${key}`} coordinates={coordinates}
-            strokeColor={role === 'alternate' ? colors.routeAlternate : role === 'outline' ? colors.routeOutline : colors.route}
+            strokeColor={role === 'alternate' ? colors.routeAlternate : role === 'outline' ? colors.routeOutline :
+              role === 'traveled' ? colors.routeTraveled : colors.route}
             strokeWidth={role === 'alternate' ? 5 : role === 'outline' ? 12 : 8}
-            lineCap={role === 'alternate' ? 'butt' : 'round'}
+            lineCap={role === 'alternate' || (live && role === 'selected') ? 'butt' : 'round'}
             tappable={Boolean(tap)} onPress={tap ? () => tap(routeIndex) : undefined} />;
         })}
         {ready && via && <Marker key="via" identifier="via" coordinate={via} title="Điểm trung gian"

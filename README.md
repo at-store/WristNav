@@ -8,11 +8,18 @@ Phase 2 thêm **Tra cứu FDAB**, tách riêng với quét quảng bá. Công c�
 
 Phase 4 ghi nhận **Tra cứu FDAB** đã trả đúng tên Redmi Watch 5 Active hai lần trên iPhone thật, khi Mi Fitness kết nối. Watch Lab bổ sung **GATT Discovery** theo lựa chọn và xác nhận của người dùng, chỉ liệt kê metadata. Bản chứa thay đổi này chưa build IPA. Xem [kịch bản thử và cách dừng discovery](docs/REDMI_WATCH_RESEARCH.md#thao-tác-gatt-discovery).
 
+### Kiểm thử Phase 4.1 bằng Expo Go
+
+1. Chạy `npm.cmd ci` và `npm.cmd start -- --clear` trên Windows, rồi quét QR bằng iPhone. Tính tuyến có vài khúc cua, bật **Mô phỏng GPS**, chọn 36 km/h và bắt đầu dẫn đường.
+2. Kiểm tra đoạn đã đi thành xám và phần còn lại xanh trong hai theme. Thử một tuyến có vòng xuyến hoặc tự giao nhau, rồi bật các chế độ mô phỏng GPS nhiễu và lệch tuyến để xem ranh giới không lùi và tuyến mới bắt đầu ở 0.
+3. Khi đang mô phỏng, đưa Expo Go xuống nền vài giây rồi quay lại. Phiên phải tự tiếp tục với bước di chuyển bình thường, không nhảy vị trí hay dồn thông báo. Lặp lại vài lần. Sau **Tạm dừng** hoặc **Kết thúc**, quay lại ứng dụng và xác nhận phiên không tự chạy. Phiên mô phỏng giữ trong bộ nhớ khi iOS suspend, nên cần khởi tạo lại nếu iOS kết thúc tiến trình hoặc bạn buộc đóng Expo Go.
+4. Kiểm tra hồi quy Watch Lab bằng dữ liệu mô phỏng trên Expo Go. Quét BLE, FDAB và GATT thật cần bản standalone. GPS nền thực tế chưa được xác minh đầy đủ ngoài thực địa.
+
 Tuyến được chọn trên Apple Maps hiển thị màu xanh với nét 8 pt và viền theo theme. Tuyến thay thế hiện màu xám với nét 5 pt ở phần đường riêng. Các đoạn đường chung chỉ tô xanh theo tuyến đã chọn. Chạm phần đường riêng hoặc chọn trong danh sách để đổi tuyến. Khi dẫn đường, bản đồ chỉ hiển thị tuyến đang dùng.
 
 Để kiểm tra trên iPhone, tính tuyến có hai hoặc ba phương án chung một đoạn đường. Chạm luân phiên trên bản đồ và danh sách, đổi giữa Sáng và Tối, rồi bắt đầu dẫn đường và thử mô phỏng lệch tuyến. Kiểm tra đường xanh liền mạch, tuyến đang chọn khớp với danh sách và tuyến tính lại xuất hiện khi hoàn tất.
 
-Từ V0.3.4.1, WristNav giữ phiên dẫn đường, GPS hoặc mô phỏng, ETA và thông báo khi chuyển giữa **Bản đồ**, **Đồng hồ** và **Cài đặt**, kể cả lúc đổi giao diện. Trong Expo Go, khi ứng dụng xuống nền, phiên tiền cảnh tạm dừng và cần bấm **Tiếp tục** sau khi quay lại. Bản iOS độc lập tiếp tục dẫn đường nền nếu phiên đã bật GPS nền và được cấp quyền **Luôn luôn**.
+Từ V0.3.4.1, WristNav giữ phiên dẫn đường, GPS hoặc mô phỏng, ETA và thông báo khi chuyển giữa **Bản đồ**, **Đồng hồ** và **Cài đặt**, kể cả lúc đổi giao diện. Phiên GPS thật ở tiền cảnh cần bấm **Tiếp tục** nếu Expo Go xuống nền. Từ Phase 4.1, phiên mô phỏng đang chạy tự tiếp tục khi trở lại ứng dụng. Bản iOS độc lập tiếp tục dẫn đường GPS thật trong nền nếu phiên đã bật GPS nền và được cấp quyền **Luôn luôn**.
 
 Để kiểm tra hotfix, bắt đầu một tuyến, ghi lại thời gian còn lại, rồi mở **Cài đặt** và đổi lần lượt **Sáng**, **Tối**, **Hệ thống**. Chuyển qua **Đồng hồ** và trở lại **Bản đồ**. Xác nhận tuyến đã chọn vẫn còn, tiến độ tiếp tục cập nhật và chỉ dẫn không gửi lại từ đầu. Thử cả GPS thật và mô phỏng. Lặp lại sau khi bấm **Tạm dừng** để xác nhận cần thao tác **Tiếp tục**. Sau đó đưa Expo Go xuống nền và kiểm tra hành vi tạm dừng.
 
@@ -69,7 +76,7 @@ V0.3.0 dẫn đường khi iPhone đang mở WristNav ở tab Bản đồ. Engin
 3. Để thử tại nhà, bật **Mô phỏng GPS** trong Cài đặt rồi quay lại tuyến đã tính. Chọn tốc độ và bấm bắt đầu. Chế độ mô phỏng dùng tuyến đã chọn, bỏ qua GPS thật trong phiên mô phỏng và tính lại tuyến bằng provider cục bộ. Đổi chế độ sang lệch tuyến, GPS nhiễu hoặc mất GPS trong Cài đặt, rồi quay lại Bản đồ và bấm **Tiếp tục**. Chọn lại **Dọc tuyến** sau khi thử lệch tuyến. Thông báo mô phỏng có tiền tố **MÔ PHỎNG**.
 4. Kiểm tra nhật ký cho sự kiện bắt đầu, tới gần ngã rẽ, tính lại và tới đích. Trạng thái trong nhật ký xác nhận kết quả từ iOS. Quan sát riêng Redmi Watch 5 Active để xác nhận chuyển tiếp. Thử khóa máy rồi mở lại, dùng **Tiếp tục** để khôi phục dẫn đường. Có thể bật **Giữ màn hình sáng** trong Cài đặt.
 
-Expo Go hỗ trợ dẫn đường tiền cảnh. Kể từ V0.3.4.1, chuyển tab trong WristNav vẫn giữ phiên và chỉ khi đưa Expo Go xuống nền thì phiên mới tự tạm dừng. Ước tính tiến độ và phân biệt đường song song cần được thử ngoài đường trên thiết bị thật. [Tài liệu Expo Location](https://docs.expo.dev/versions/v58.0.0/sdk/location/)
+Expo Go hỗ trợ dẫn đường tiền cảnh và giữ phiên khi chuyển tab trong WristNav. Phiên GPS thật tạm dừng khi Expo Go xuống nền. Mô phỏng tiếp tục khi trở lại tiền cảnh theo hành vi Phase 4.1. Ước tính tiến độ và phân biệt đường song song cần được thử ngoài đường trên thiết bị thật. [Tài liệu Expo Location](https://docs.expo.dev/versions/v58.0.0/sdk/location/)
 
 ### Phiên GPS nền trên iOS
 
