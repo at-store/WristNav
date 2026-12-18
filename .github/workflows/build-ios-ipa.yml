@@ -63,13 +63,28 @@ jobs:
       - name: Verify and package unsigned IPA
         run: |
           set -euo pipefail
+          provider="ios/Pods/Target Support Files/Pods-WristNav/ExpoModulesProvider.swift"
+          if ! grep -Fq 'WristNavBluetoothModule.self' "$provider"; then
+            echo "::error::The research Release app is missing the WristNav Bluetooth module in its Expo provider."
+            exit 1
+          fi
           app="$RUNNER_TEMP/wristnav-build/Build/Products/Release-iphoneos/WristNav.app"
           plist="$app/Info.plist"
           test -f "$plist"
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$plist")" = com.hoangpixel.wristnav
           test "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleSupportedPlatforms:0' "$plist")" = iPhoneOS
-          /usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$plist" | grep -w location
+          background_modes=$(/usr/libexec/PlistBuddy -c 'Print :UIBackgroundModes' "$plist")
+          grep -w location <<< "$background_modes"
+          if grep -Ew 'bluetooth-(central|peripheral)' <<< "$background_modes"; then
+            echo "::error::Watch Lab requires foreground Bluetooth only."
+            exit 1
+          fi
           /usr/libexec/PlistBuddy -c 'Print :NSLocationAlwaysAndWhenInUseUsageDescription' "$plist"
+          bluetooth_prompt=$(/usr/libexec/PlistBuddy -c 'Print :NSBluetoothAlwaysUsageDescription' "$plist")
+          if [[ -z "${bluetooth_prompt//[[:space:]]/}" ]]; then
+            echo "::error::Missing Bluetooth purpose text from the Release Info.plist."
+            exit 1
+          fi
           executable=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$plist")
           test -x "$app/$executable"
           xcrun lipo "$app/$executable" -verify_arch arm64

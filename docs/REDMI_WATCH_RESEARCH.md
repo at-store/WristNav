@@ -71,6 +71,13 @@ Apple cho phép `retrieveConnectedPeripherals(withServices:)` trả peripheral m
 
 **Quyết định IPA:** GO có điều kiện cho một IPA nghiên cứu nhằm kiểm tra biên dịch Swift, quyền iOS và tra cứu FDAB trên iPhone thật, sau khi người dùng phê duyệt. NO-GO cho IPA với mục tiêu chứng minh hoặc cung cấp dẫn đường native, vì chưa có đường truyền Protobuf được hỗ trợ trên iOS và chưa xác minh phần nhận/hiển thị trên đồng hồ. Phase 2 chưa chạy Xcode, workflow hay build IPA.
 
+### IPA nghiên cứu iOS
+
+- Workflow chỉ chạy thủ công. Sau khi duyệt, chọn **Build unsigned iPhone IPA** và nhánh `research/redmi-watch-native`. Kiểm tra trước ít nhất **3 USD** compute còn trong gói, **200 MB** dung lượng artifact và ngân sách Actions chặn phát sinh chi phí. Runner macOS tiêu chuẩn có timeout 45 phút. [Chạy workflow theo nhánh](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow) · [Hạn mức Actions](https://docs.github.com/en/billing/concepts/product-billing/github-actions)
+- Workflow xác nhận provider Expo có module WristNavBluetooth và kiểm tra quyền Bluetooth ngay trong `Info.plist` của Release. GPS nền vẫn phải có `location`, còn Watch Lab chỉ chạy ở tiền cảnh. Bản build là unsigned Release ARM64 cho iPhone thật, mang theo `main.jsbundle`, rồi được đóng gói dưới `Payload/WristNav.app`. Giải nén artifact trong một ngày để lấy `WristNav.ipa`.
+- Dùng AltStore Classic **My Apps → +** để chọn IPA trong Tệp, với AltServer sẵn sàng. Bản nghiên cứu giữ bundle ID và iOS build number của bản ổn định. Nếu AltStore ký cùng định danh, cài bản nghiên cứu có thể cập nhật trực tiếp bản đang dùng. Giữ lại IPA V0.3.4.2 để có đường cài lại và giữ ghép nối Mi Fitness hiện tại. [AltStore Classic trên Windows](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows)
+- Mở WristNav khi Metro đã tắt. Xác nhận bản standalone có dòng **Nguồn: CoreBluetooth trên iPhone** trong **Đồng hồ → Watch Lab**. Bấm **Kiểm tra trạng thái**, cấp quyền Bluetooth khi iOS hỏi, rồi thử **Tra cứu FDAB** và **Quét BLE** riêng. Ghi số kết quả và trạng thái mỗi lượt. Kết quả 0 từ tra cứu là hợp lệ. Sau đó tắt Lab, thử gửi thông báo mô phỏng với iPhone khóa màn hình và kiểm tra một phiên GPS nền đã cấp quyền **Luôn luôn**.
+
 ## Điều kiện trước khi làm ứng dụng đồng hồ
 
 1. Xác minh ID model/region và firmware trên thiết bị thử nghiệm.
