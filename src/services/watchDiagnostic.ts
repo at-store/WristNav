@@ -9,7 +9,11 @@ export type ScanReport = {
 };
 export type ConnectedReport = {
   state: BluetoothState;
-  devices: { id: string; name?: string }[];
+  devices: { id: string; name?: string; canDiscover: boolean }[];
+};
+export type GattReport = {
+  reason: 'completed' | 'cancelled' | 'timeout' | 'failed' | 'expired' | 'unavailable';
+  services: { uuid: string; characteristics: { uuid: string; properties: string[] }[] }[];
 };
 
 export const scanSeconds = 8;
@@ -18,6 +22,7 @@ export interface BluetoothDiagnosticBridge {
   status(): Promise<BluetoothState>;
   scan(seconds: number): Promise<ScanReport>;
   retrieveConnected(): Promise<ConnectedReport>;
+  discoverGatt(selection: string): Promise<GattReport>;
   stop(): Promise<void>;
 }
 
@@ -33,20 +38,39 @@ export const unavailableDiagnostic: BluetoothDiagnosticBridge = {
   async status() { return 'unavailable'; },
   async scan() { return { state: 'unavailable', reason: 'unavailable', devices: [] }; },
   async retrieveConnected() { return { state: 'unavailable', devices: [] }; },
+  async discoverGatt() { return { reason: 'unavailable', services: [] }; },
   async stop() {},
 };
 
 export class MockWatchTransport implements BluetoothTransport {
   private timer?: ReturnType<typeof setTimeout>;
   private finish?: (result: ScanReport) => void;
+  private selection?: string;
+  private lookupNumber = 0;
+  private gattTimer?: ReturnType<typeof setTimeout>;
+  private finishGatt?: (result: GattReport) => void;
 
   send: WatchTransport['send'] = async () => ({ status: 'preview' });
 
   diagnostic: BluetoothDiagnosticBridge = {
     status: async () => 'poweredOn',
-    retrieveConnected: async () => ({
-      state: 'poweredOn', devices: [{ id: 'mock-system-1', name: 'Thiết bị GATT mẫu' }],
-    }),
+    retrieveConnected: async () => {
+      const id = `mock-system-${++this.lookupNumber}`;
+      this.selection = id;
+      return { state: 'poweredOn', devices: [{ id, name: 'Redmi Watch 5 Active · mô phỏng', canDiscover: true }] };
+    },
+    discoverGatt: async (selection) => {
+      if (this.finishGatt) return { reason: 'unavailable', services: [] };
+      if (!this.selection || selection !== this.selection) return { reason: 'expired', services: [] };
+      this.selection = undefined;
+      return new Promise<GattReport>((resolve) => {
+        this.finishGatt = resolve;
+        this.gattTimer = setTimeout(() => this.completeGatt({
+          reason: 'completed',
+          services: [{ uuid: '180F', characteristics: [{ uuid: '2A19', properties: ['Read', 'Notify'] }] }],
+        }), 250);
+      });
+    },
     scan: async () => {
       this.complete({ state: 'poweredOn', reason: 'cancelled', devices: [] });
       return new Promise<ScanReport>((resolve) => {
@@ -58,8 +82,19 @@ export class MockWatchTransport implements BluetoothTransport {
         }), 250);
       });
     },
-    stop: async () => { this.complete({ state: 'poweredOn', reason: 'cancelled', devices: [] }); },
+    stop: async () => {
+      this.selection = undefined;
+      this.complete({ state: 'poweredOn', reason: 'cancelled', devices: [] });
+      this.completeGatt({ reason: 'cancelled', services: [] });
+    },
   };
+
+  private completeGatt(result: GattReport) {
+    clearTimeout(this.gattTimer);
+    const finish = this.finishGatt;
+    this.finishGatt = undefined;
+    finish?.(result);
+  }
 
   private complete(result: ScanReport) {
     clearTimeout(this.timer);

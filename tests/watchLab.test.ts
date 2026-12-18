@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 
 import { createBluetoothTransport, MockWatchTransport, scanSeconds, unavailableDiagnostic, watchPreview, type BluetoothDiagnosticBridge } from '../src/services/watchDiagnostic';
@@ -34,6 +35,7 @@ test('Bluetooth transport delegates only diagnostics and does not send a navigat
       lookups++;
       return { state: 'poweredOn', devices: [] };
     },
+    async discoverGatt() { return { reason: 'unavailable', services: [] }; },
   };
   const transport = createBluetoothTransport(diagnostic);
   assert.deepEqual(await transport.send({ kind: 'navigation', frame: watchPreview(0) }), { status: 'unsupported' });
@@ -53,9 +55,42 @@ test('connected lookup fixtures stay distinct from advertisements and unavailabl
   const mock = new MockWatchTransport();
   const scan = mock.diagnostic.scan(scanSeconds);
   const lookup = await mock.diagnostic.retrieveConnected();
-  assert.deepEqual(lookup.devices, [{ id: 'mock-system-1', name: 'Thiết bị GATT mẫu' }]);
+  assert.deepEqual(lookup.devices, [{ id: 'mock-system-1', name: 'Redmi Watch 5 Active · mô phỏng', canDiscover: true }]);
   assert.ok((await scan).devices.every(({ id }) => id !== lookup.devices[0].id));
   assert.deepEqual(await unavailableDiagnostic.retrieveConnected(), { state: 'unavailable', devices: [] });
+});
+
+test('GATT mock accepts only the latest lookup token and consumes it before returning metadata', async () => {
+  const { diagnostic } = new MockWatchTransport();
+  const first = (await diagnostic.retrieveConnected()).devices[0].id;
+  const second = (await diagnostic.retrieveConnected()).devices[0].id;
+  assert.equal((await diagnostic.discoverGatt(first)).reason, 'expired');
+  assert.equal((await diagnostic.discoverGatt('mock-watch')).reason, 'expired');
+  assert.deepEqual(await diagnostic.discoverGatt(second), {
+    reason: 'completed', services: [{ uuid: '180F', characteristics: [{ uuid: '2A19', properties: ['Read', 'Notify'] }] }],
+  });
+  assert.equal((await diagnostic.discoverGatt(second)).reason, 'expired');
+});
+
+test('stopping GATT mock clears the in-flight request and invalidates its token', async () => {
+  const { diagnostic } = new MockWatchTransport();
+  const token = (await diagnostic.retrieveConnected()).devices[0].id;
+  const pending = diagnostic.discoverGatt(token);
+  const next = (await diagnostic.retrieveConnected()).devices[0].id;
+  assert.equal((await diagnostic.discoverGatt(next)).reason, 'unavailable');
+  await diagnostic.stop();
+  assert.deepEqual(await pending, { reason: 'cancelled', services: [] });
+  assert.equal((await diagnostic.discoverGatt(token)).reason, 'expired');
+  assert.equal((await diagnostic.discoverGatt(next)).reason, 'expired');
+  assert.equal((await unavailableDiagnostic.discoverGatt(token)).reason, 'unavailable');
+});
+
+test('iOS discovery stays inside the metadata-only CoreBluetooth API boundary', () => {
+  const swift = readFileSync(new URL('../modules/wristnav-bluetooth/ios/WristNavBluetoothModule.swift', import.meta.url), 'utf8');
+  assert.match(swift, /discoverServices\(nil\)/);
+  assert.match(swift, /discoverCharacteristics\(nil, for: service\)/);
+  assert.match(swift, /cancelPeripheralConnection\(/);
+  assert.doesNotMatch(swift, /\.(readValue|writeValue|setNotifyValue|discoverDescriptors|openL2CAPChannel)\s*\(/);
 });
 
 test('mock supports scan cancellation, replacement and advertisements without a name, RSSI or UUID', async () => {

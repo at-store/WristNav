@@ -6,6 +6,8 @@ Từ tab **Đồng hồ**, bật **Watch Lab** để xem giao diện dẫn đư�
 
 Phase 2 thêm **Tra cứu FDAB**, tách riêng với quét quảng bá. Công cụ chỉ hỏi iOS về thiết bị đang kết nối có dịch vụ GATT khớp. Xem tài liệu nghiên cứu để hiểu vì sao lượt tra cứu có thể rỗng và vì sao kết quả khớp chưa chứng minh hỗ trợ dẫn đường native. IPA nghiên cứu chờ phê duyệt.
 
+Phase 4 ghi nhận **Tra cứu FDAB** đã trả đúng tên Redmi Watch 5 Active hai lần trên iPhone thật, khi Mi Fitness kết nối. Watch Lab bổ sung **GATT Discovery** theo lựa chọn và xác nhận của người dùng, chỉ liệt kê metadata. Bản chứa thay đổi này chưa build IPA. Xem [kịch bản thử và cách dừng discovery](docs/REDMI_WATCH_RESEARCH.md#thao-tác-gatt-discovery).
+
 Tuyến được chọn trên Apple Maps hiển thị màu xanh với nét 8 pt và viền theo theme. Tuyến thay thế hiện màu xám với nét 5 pt ở phần đường riêng. Các đoạn đường chung chỉ tô xanh theo tuyến đã chọn. Chạm phần đường riêng hoặc chọn trong danh sách để đổi tuyến. Khi dẫn đường, bản đồ chỉ hiển thị tuyến đang dùng.
 
 Để kiểm tra trên iPhone, tính tuyến có hai hoặc ba phương án chung một đoạn đường. Chạm luân phiên trên bản đồ và danh sách, đổi giữa Sáng và Tối, rồi bắt đầu dẫn đường và thử mô phỏng lệch tuyến. Kiểm tra đường xanh liền mạch, tuyến đang chọn khớp với danh sách và tuyến tính lại xuất hiện khi hoàn tất.

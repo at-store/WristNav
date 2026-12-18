@@ -8,6 +8,28 @@ Người dùng xác nhận Redmi Watch 5 Active **M2351W1** đang chạy firmwar
 
 **Quyết định:** tiếp tục dùng thông báo iOS làm kênh dẫn đường. Trong tài liệu đã tra cứu, chưa tìm thấy SDK, API nhận dữ liệu dẫn đường, hay cơ chế triển khai app bên thứ ba chính thức cho bản Global của **Watch 5 Active**. Kết quả BLE, mặt đồng hồ tùy chỉnh và giao diện preview trên iPhone đều có thể nghiên cứu độc lập.
 
+## Phase 4 · Kết quả iPhone thật và GATT Discovery
+
+Ngày **18/12/2026**, người dùng cài thành công IPA Release tại commit `93ab274` từ [GitHub Actions #3](https://github.com/hoangpixel/WristNav/actions/runs/50212407871). Watch Lab chạy **CoreBluetooth thật**, tắt dữ liệu mô phỏng. Redmi Watch 5 Active **M2351W1**, firmware **2.2.111**, đang kết nối với Mi Fitness.
+
+| Giờ iPhone | Thao tác | Kết quả người dùng báo cáo |
+| --- | --- | --- |
+| 10:12:39 | Tra cứu FDAB | Một mục đúng tên Redmi Watch 5 Active |
+| 10:13:36 | Quét BLE | 8 quảng bá, chưa nhận diện được đồng hồ |
+| 10:13:40 | Tra cứu FDAB lần 2 | Một mục đúng tên Redmi Watch 5 Active |
+
+Hai lần tra cứu xác nhận iOS trả về một mục có tên phù hợp khi lọc FDAB trong điều kiện thử, dù đồng hồ không xuất hiện rõ trong lượt quét quảng bá. Chưa có phép đo xác nhận bearer của kết nối, quyền đọc giá trị, chức năng gửi dữ liệu hay khả năng dẫn đường native.
+
+### Thao tác GATT Discovery
+
+1. Giữ Mi Fitness đang kết nối, bật Watch Lab và chọn nguồn CoreBluetooth. Bấm **Tra cứu FDAB**. Nút **GATT Discovery** chỉ xuất hiện trên mục có tên phù hợp với mẫu Redmi Watch 5 Active trong lượt tra cứu. Người dùng cần tự đối chiếu tên với đồng hồ đang thử, đặc biệt nếu có nhiều đồng hồ cùng mẫu.
+2. Bấm **GATT Discovery** ở đúng mục, đọc cảnh báo và xác nhận. Kết nối cục bộ có thể làm Mi Fitness gián đoạn tạm thời. Nếu iOS hỏi ghép nối, chọn Hủy và dừng thử nghiệm. WristNav không chủ động ghép nối hay kết nối lại.
+3. Mã native dùng mã chọn nội bộ hết hạn sau 60 giây và chỉ dùng một lần, rồi đối chiếu lại với danh sách FDAB trước khi kết nối. Discovery có thời hạn 15 giây. Kết quả gồm Service UUID, Characteristic UUID và các property Read, Write, Write Without Response, Notify, Indicate nếu được công bố. Mã chỉ gọi khám phá dịch vụ và characteristic. Không đọc giá trị, ghi, đăng ký Notify hay gửi payload.
+4. Kiểm tra **Dừng GATT Discovery**, sau đó thử một lượt mới rồi đưa app xuống nền. App hủy yêu cầu kết nối cục bộ khi hoàn tất, hết hạn, dừng hoặc xuống nền. Phép hủy của CoreBluetooth có thể giữ nguyên liên kết vật lý mà Mi Fitness vẫn dùng. [Apple · Hủy kết nối cục bộ](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/cancelperipheralconnection(_:))
+5. Đối chiếu Mi Fitness và thử thông báo mô phỏng sau mỗi thử nghiệm. Chỉ ghi kết quả, UUID và property có được, tránh hậu tố định danh, MAC, serial và dữ liệu cá nhân. Cuộn tab Đồng hồ lên xuống với Watch Lab mở để kiểm tra nội dung luôn nằm bên dưới thanh trạng thái.
+
+**Trạng thái:** IPA tại `93ab274` xác minh được tra cứu FDAB và quét BLE. GATT Discovery mới và thay đổi bố cục cuộn chưa được biên dịch bằng Xcode hoặc kiểm tra trên iPhone. Cần xác nhận riêng trước lượt IPA nghiên cứu tiếp theo.
+
 ## Phase 2 · Quan sát thực tế
 
 | Kiểm tra trên iPhone | Kết quả người dùng báo cáo | Giới hạn diễn giải |
@@ -59,14 +81,14 @@ Apple cho phép `retrieveConnectedPeripherals(withServices:)` trả peripheral m
 - `WatchTransport` chuẩn hóa giao nhận. `NotificationTransport` gọi bộ lập lịch iOS hiện có và trả ID yêu cầu, với cùng nội dung, độ trễ và logic chuyển tiếp. `BluetoothTransport` trả `unsupported` khi được yêu cầu gửi dữ liệu. `MockWatchTransport` trả kết quả mô phỏng. `WatchCapabilities` phân biệt xác nhận thiết bị, tài liệu hãng, giả thuyết và trường hợp chưa có đường triển khai công khai.
 - `WatchFrame` chứa hướng, khoảng cách tới ngã rẽ, tên đường, tốc độ km/h, quãng đường còn lại, ETA epoch ms, trạng thái GPS, trạng thái tính lại và hình học theo từng leg. Hàm tạo hình học preview lấy tối đa 48 điểm mỗi leg và giữ hai đầu. Dữ liệu dẫn đường gốc không bị sửa hay gửi tới Bluetooth. Preview hiện dùng tuyến mẫu, vẽ bằng SVG trong app iPhone.
 - Watch Lab tắt mặc định. Module Expo nội bộ chỉ có mặt trong bản iOS được biên dịch với module. Người dùng chủ động yêu cầu đọc trạng thái hoặc quét. CoreBluetooth quét ở tiền cảnh tối đa 8 giây theo UI, có giới hạn cứng 10 giây trong native, dừng khi rời Lab hoặc ứng dụng xuống nền. Kết quả tối đa 50 mục mỗi lượt, tên, RSSI và UUID quảng bá được giữ trong bộ nhớ của phiên. Danh sách dùng ID nội bộ mỗi lượt. Nhật ký chỉ ghi thao tác, trạng thái và số lượng, không đưa tên/UUID thiết bị vào log và không xuất dữ liệu ra ngoài. [Expo local modules](https://docs.expo.dev/modules/get-started/) · [Mô tả quyền Bluetooth iOS](https://developer.apple.com/documentation/bundleresources/information-property-list/nsbluetoothalwaysusagedescription)
-- Phase 2 thêm nút **Tra cứu FDAB** riêng với scan quảng bá. Chỉ khi bấm nút, native đợi CoreBluetooth sẵn sàng trong tiền cảnh và đọc danh sách hệ thống theo một UUID cố định. Kết quả chỉ gồm tên nếu có và số thứ tự nội bộ, không lưu MAC/serial. Expo Go hiển thị nguồn mô phỏng rõ ràng. Không gọi connect, discover GATT, đọc/ghi characteristic hoặc truy cập thông tin xác thực. Không flash, downgrade hay thay đổi ghép nối.
+- **Tra cứu FDAB** tách riêng với quét quảng bá và GATT Discovery. Kết quả tra cứu gồm tên nếu có và mã chọn tạm thời, không ghi MAC hay serial. Chỉ GATT Discovery có xác nhận riêng mới yêu cầu kết nối cục bộ. Expo Go dùng nguồn mô phỏng. Không flash, downgrade hay thay đổi ghép nối.
 
 ## Kiểm thử
 
 1. Trên Windows, chạy `npm.cmd ci`, `npm.cmd test`, rồi `npm.cmd start -- --clear`. Với Expo Go trên iPhone, mở **Đồng hồ → Watch Lab** để thử mô phỏng, danh sách có và thiếu RSSI/UUID, nút dừng, nhật ký và preview ở hai theme. Expo Go chỉ có chế độ mẫu.
 2. Khi có bản standalone nghiên cứu được biên dịch và cài với module, mở mục Giới thiệu để đối chiếu tên/model/firmware, xem Mi Fitness vẫn kết nối và thử một thông báo từ WristNav trước khi quét. Sau đó bật Lab, ghi nhận điều kiện **Mi Fitness đang kết nối**, cấp quyền Bluetooth trên iPhone khi được hỏi và quét tối đa 8 giây. Nếu màn hình quyền chiếm hết lượt đầu, thử lại một lần sau khi cấp quyền.
 3. Ghi kết quả theo firmware, số lượt, tên nếu iOS trả về, mức RSSI gần đúng và UUID dịch vụ được quảng bá. Tên/RSSI chỉ là dấu hiệu đối chiếu. Không thấy quảng bá vẫn là kết quả hợp lệ khi đồng hồ đang kết nối, vì lượt quét chỉ nhìn thấy quảng bá mà iOS nhận được. Không thay đổi ghép nối để tìm dấu hiệu.
-4. Thử dừng thủ công, xuống nền giữa lượt, từ chối rồi cấp lại quyền trong Cài đặt iOS. Sau đó xác nhận Mi Fitness vẫn đồng bộ và chạy lại dẫn đường mô phỏng để kiểm tra thông báo. Đợt này chưa xác minh native module, quyền hay phát hiện quảng bá bằng iPhone thật.
+4. Thử dừng thủ công, xuống nền giữa lượt, từ chối rồi cấp lại quyền trong Cài đặt iOS. Sau đó xác nhận Mi Fitness vẫn đồng bộ và chạy lại dẫn đường mô phỏng để kiểm tra thông báo. Xem kết quả thật đã ghi ở Phase 4 và kịch bản GATT Discovery cần thử tiếp.
 5. Sau khi được duyệt IPA nghiên cứu, giữ nguyên ghép nối. Chạy **Tra cứu FDAB** với Mi Fitness đang kết nối, ghi số mục và trạng thái Bluetooth. Lặp phép tra cứu khi đồng hồ đã tắt và khi bật lại nếu người dùng đồng ý, không ghi hậu tố tên, MAC hoặc serial. So sánh kết quả với scan quảng bá ở từng trạng thái và xác nhận lại thông báo. Kết quả 0 mục là dữ liệu thực nghiệm hợp lệ.
 
 **Quyết định IPA:** GO có điều kiện cho một IPA nghiên cứu nhằm kiểm tra biên dịch Swift, quyền iOS và tra cứu FDAB trên iPhone thật, sau khi người dùng phê duyệt. NO-GO cho IPA với mục tiêu chứng minh hoặc cung cấp dẫn đường native, vì chưa có đường truyền Protobuf được hỗ trợ trên iOS và chưa xác minh phần nhận/hiển thị trên đồng hồ. Phase 2 chưa chạy Xcode, workflow hay build IPA.

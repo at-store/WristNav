@@ -2,6 +2,10 @@
 
 ## 0.4.0 · Nghiên cứu
 
+- Phase 4 ghi kết quả thực tế của IPA tại `93ab274` trên iPhone với Redmi Watch 5 Active firmware 2.2.111. Tra cứu FDAB trả đúng tên hai lần, quét BLE không nhận diện được đồng hồ.
+- Bổ sung GATT Discovery có xác nhận riêng, giới hạn vào lựa chọn từ lần tra cứu FDAB gần nhất và chỉ thu metadata dịch vụ/characteristic. Hủy kết nối cục bộ khi hoàn tất, hết hạn, dừng hoặc xuống nền.
+- Đặt vùng cuộn tab Đồng hồ dưới safe area trên cùng để nội dung không cuộn vào vùng thanh trạng thái.
+
 - Phase 2 ghi lại kết quả nRF Connect trên M2351W1 firmware 2.2.111, đối chiếu Gadgetbridge PR #4118, UUID GATT và giới hạn Classic SPP trên iOS.
 - Thêm tra cứu đọc danh sách GATT hệ thống theo FDAB khi người dùng bấm nút. Giữ riêng kết quả quét BLE và mô phỏng Expo Go.
 

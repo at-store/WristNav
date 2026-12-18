@@ -48,7 +48,7 @@ export function NotificationTestScreen({ notifications, colors, active }: {
   const canSend = Boolean(permission?.canSchedule);
 
   return (
-    <ScreenScroll title="Đồng hồ" colors={colors}>
+    <ScreenScroll title="Đồng hồ" colors={colors} keepBelowStatusBar>
       <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         <View style={styles.heroCopy}>
           <Text style={[styles.name, { color: colors.text }]}>Redmi Watch 5 Active</Text>
