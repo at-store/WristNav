@@ -8,6 +8,88 @@ Người dùng xác nhận Redmi Watch 5 Active **M2351W1** đang chạy firmwar
 
 **Quyết định:** tiếp tục dùng thông báo iOS làm kênh dẫn đường. Trong tài liệu đã tra cứu, chưa tìm thấy SDK, API nhận dữ liệu dẫn đường, hay cơ chế triển khai app bên thứ ba chính thức cho bản Global của **Watch 5 Active**. Kết quả BLE, mặt đồng hồ tùy chỉnh và giao diện preview trên iPhone đều có thể nghiên cứu độc lập.
 
+## Phase 5 · GATT trên firmware gốc và đối chiếu giao thức
+
+### Kết quả trên thiết bị thật
+
+Ngày **18/12/2026**, người dùng cài và chạy thành công [IPA Release Phase 4.1 tại commit `40f9543`](https://github.com/hoangpixel/WristNav/actions/runs/50220225439) trên iPhone với **Redmi Watch 5 Active M2351W1, firmware 2.2.111**, ghép nối qua Mi Fitness. Watch Lab dùng CoreBluetooth thật, đã tắt mô phỏng. Tra cứu FDAB trả về đúng đồng hồ. Lúc **11:00:15**, GATT Discovery hoàn tất và trả **5 service, 13 characteristic**. Sau đó người dùng xác nhận đồng hồ vẫn nhận thông báo. Chưa kiểm tra riêng nút dừng hoặc đưa WristNav xuống nền khi discovery đang chạy. Cũng chưa đo trạng thái Mi Fitness trong lúc discovery. Ghi nhận giữ nguyên dạng UUID hiển thị trên Watch Lab, không gồm MAC, serial hay hậu tố tên thiết bị.
+
+### Bảng đối chiếu metadata
+
+Hai cột đầu là dữ liệu đã xác minh trên đúng mẫu và firmware. Cột cuối phân biệt định nghĩa tiêu chuẩn, đối chiếu từ nguồn khác và chức năng chưa xác định. Property mô tả thao tác được khai báo, chưa xác nhận quyền truy cập, loại dữ liệu hoặc hành vi.
+
+| Service | Characteristic và property | Đối chiếu giao thức và độ chắc chắn |
+| --- | --- | --- |
+| `AA01` | `AA02` · Write, Write Without Response<br>`AA03` · Notify<br>`AA04` · Write Without Response, Notify | **Chưa xác định** chức năng của cả ba. Bảng Xiaomi BLE trong Gadgetbridge đã rà không gán cụm UUID này cho Watch 5 Active. Mẫu property cho phép đặt giả thuyết về các luồng trao đổi dữ liệu, chưa đủ để gán vai trò xác thực, OTA hoặc dẫn đường. [Gadgetbridge · XiaomiUuids][gb-uuids] |
+| `FE95` | `0050` · Read<br>`005E` · Write Without Response, Notify<br>`005F` · Write Without Response, Notify | **Đã xác minh** danh nghĩa Xiaomi qua Bluetooth SIG. **Bằng chứng gián tiếp** cho `005E` và `005F`: mã Gadgetbridge lần lượt gán RX/TX cho Xiaomi BLE v2 dưới chú thích **Mi Band 9 Active**. Với Watch 5 Active, hướng logic và tương thích Protobuf vẫn **chưa xác định**. `0050` chưa có ánh xạ chức năng đáng tin cậy. Kết quả GATT này không thay đổi việc loại tín hiệu quảng bá FE95 không rõ nguồn ở Phase 2. [Bluetooth SIG · FE95][sig-fe95] · [Gadgetbridge · XiaomiUuids][gb-uuids] |
+| `180D` | `2A37` · Notify<br>`2A38` · Read<br>`2A39` · Write | **Đã xác minh** ánh xạ theo chuẩn Heart Rate Service: Heart Rate Measurement, Body Sensor Location và Heart Rate Control Point. Watch Lab chỉ xác minh metadata. Không kiểm tra số đo, vị trí cảm biến hay tác dụng điều khiển, và không dùng nhóm này cho Phase 5.1. [Bluetooth SIG · Heart Rate Service][sig-hrs] · [Bluetooth SIG · Assigned Numbers][sig-hr-numbers] |
+| `FDAB` | `0001` · Read<br>`0002` · Write Without Response, Notify<br>`0003` · Write Without Response, Notify | **Đã xác minh** danh nghĩa Xiaomi, tra cứu CoreBluetooth và service trên chiếc 2.2.111. ProbeWatch ghi cùng service GATT trên BR/EDR ở 2.2.110. Ý nghĩa từng characteristic, quyền và việc có chuyên chở Protobuf hay không vẫn **chưa xác định**. [Bluetooth SIG · FDAB][sig-fdab] · [ProbeWatch · SDP][probe-sdp] |
+| `3802` | `4A02` · Read, Write, Notify | ProbeWatch thấy service vendor cùng UUID qua GATT trên BR/EDR ở 2.2.110. EasyFace #61 báo thêm cặp `3802`/`4A02` trên **Redmi Watch Move**, cùng các cụm FE95/FDAB. Đây là **bằng chứng gián tiếp** về mẫu UUID lặp lại. Chức năng `4A02` trên 5 Active, kể cả giả thuyết dùng để chuyển dữ liệu, vẫn **chưa xác định**. [ProbeWatch · SDP][probe-sdp] · [EasyFace #61][easyface-move] |
+
+### Transport, phiên xác thực và giới hạn iOS
+
+| Hướng | Bằng chứng và giới hạn | Quyết định Phase 5 |
+| --- | --- | --- |
+| Thông báo hệ thống iOS | Người dùng xác nhận trên M2351W1 2.2.111 trước đó và sau lần GATT Discovery. | **GO** · tiếp tục sử dụng NotificationTransport. |
+| CoreBluetooth GATT metadata | Tra cứu FDAB lấy peripheral mà hệ thống đã biết, độc lập với việc thấy quảng bá BLE. CoreBluetooth hỗ trợ GATT trên LE và các thiết bị BR/EDR phù hợp. Lượt thử trên iPhone chưa phân biệt bearer. Apple cho biết hủy kết nối cục bộ có thể để ứng dụng khác tiếp tục dùng liên kết vật lý. Một thông báo đến sau discovery chỉ xác nhận đường thông báo còn hoạt động tại lần thử đó. [Apple · CoreBluetooth][apple-cb] · [Tra cứu peripheral][apple-retrieve] · [Hủy kết nối cục bộ][apple-cancel] | **GO có điều kiện** · chỉ chạy discovery lấy metadata theo thao tác có xác nhận, sau khi duyệt Phase 5.1. |
+| Protobuf qua GATT | FE95 có mẫu UUID trùng cấu hình một model khác. FDAB và các service vendor có metadata, chưa có bằng chứng rằng WristNav có kênh được hỗ trợ để dùng Protobuf và vẫn giữ Mi Fitness hoạt động song song. | **NO-GO** · chưa thử đọc giá trị, xác thực, gửi dữ liệu hay đăng ký Notify. |
+| Classic SPP / RFCOMM | PR #4118 chọn Classic cho đúng mẫu trên Android. SPP dùng service SDP `1101` để mở luồng RFCOMM. ProbeWatch đã trao đổi Protobuf trên Linux với đúng mẫu 2.2.111, trong điều kiện thử riêng mà dự án yêu cầu ngắt Bluetooth phía điện thoại. Bằng chứng Linux không xác nhận chạy song song với Mi Fitness. API GATT công khai của CoreBluetooth không mở luồng RFCOMM/SPP. External Accessory đòi phụ kiện và giao thức được nhà sản xuất hỗ trợ, chưa xác lập cho mẫu này. [Gadgetbridge PR #4118][gb-pr] · [ProbeWatch · phép đo][probe-tested] · [Điều kiện thử Linux][probe-setup] · [Apple · External Accessory][apple-ea] | **NO-GO trên iPhone** · không phát triển đường vòng. Redmi Note 9 Pro chỉ là phương án dự phòng và không nằm trong Phase 5.1. |
+
+**Xác thực và mã hóa.** Trong triển khai công khai, ghép nối Bluetooth và xác thực phiên Xiaomi là hai lớp riêng. Tài liệu SPP v2 của ProbeWatch và mã Gadgetbridge mô tả xác thực dựa trên bí mật từ quá trình liên kết với Xiaomi, dẫn xuất khóa phiên qua HKDF-SHA256, kiểm chứng HMAC và dùng các chế độ AES tùy phần trao đổi. ProbeWatch đối chiếu dẫn xuất khóa bằng phân tích tĩnh đúng 2.2.111 và báo có phiên SPP hoạt động trên Linux. Chưa có dữ liệu chứng minh FE95, FDAB, AA01 hay 3802 trên iPhone dùng cùng cơ chế hoặc có thể tái sử dụng trạng thái của Mi Fitness. Phase 5 chỉ tham khảo kiến trúc giao thức, không truy cập thông tin xác thực. [ProbeWatch · Phiên Xiaomi][probe-session] · [Gadgetbridge · XiaomiAuthService][gb-auth]
+
+**Đóng khung và phân mảnh.** Protobuf mô tả dữ liệu ở tầng thông điệp. SPP v2 đóng khung thông điệp trên luồng RFCOMM và có cơ chế xác nhận/phát lại ở tầng giao thức Xiaomi. Triển khai BLE v2 của Gadgetbridge cũng dùng khung Xiaomi nhưng chia lượt ghi theo kích thước tối đa của ATT/MTU; lớp BLE v1 dùng cơ chế ghép mảnh riêng. Biết định dạng Protobuf hay danh sách UUID chưa xác lập được cách đóng khung và ghép mảnh trên đường GATT của mẫu thử. [ProbeWatch · SPP v2][probe-protocol] · [Gadgetbridge · BLE v2][gb-ble-v2] · [Gadgetbridge · BLE v1][gb-ble-v1]
+
+### Dẫn đường và giao diện trên firmware gốc
+
+| Khả năng | Mức bằng chứng | Quyết định |
+| --- | --- | --- |
+| Chỉ dẫn từ iPhone qua thông báo | **Đã xác minh trên đúng mẫu và firmware.** Đây là đường phân phối WristNav đang dùng. Gadgetbridge cũng mô tả chỉ dẫn Xiaomi Protobuf dạng thông báo kèm biểu tượng ở cấp họ thiết bị. [Gadgetbridge · Navigation][gb-navigation] | **GO** cho thông báo iOS hiện tại. |
+| Turn-by-turn có cấu trúc hoặc navigation card riêng | **Chưa xác định** trên firmware 2.2.111. Chưa có bản ghi thực thi nhận một bước dẫn đường hoặc mở một navigation card riêng trên M2351W1. Khả năng gửi thông báo kèm biểu tượng trên họ Xiaomi không xác minh một màn hình hay API điều hướng riêng cho model này. | **NO-GO** cho tích hợp native. |
+| Mặt đồng hồ và UI tùy chỉnh | Xiaomi hỗ trợ mặt đồng hồ và cá nhân hóa ảnh qua Mi Fitness. ProbeWatch báo đã cài một mặt tự tạo trên đúng 2.2.111 trong thử nghiệm của họ. Đây là bằng chứng cấp tài nguyên giao diện, không xác minh API cập nhật chỉ dẫn hay chạy UI WristNav. [Xiaomi · FAQ đúng mẫu][xiaomi-faces] · [ProbeWatch · phép đo watchface][probe-watchface-test] | **NO-GO** cho đưa UI dẫn đường lên đồng hồ qua watchface. |
+| Mini-app hoặc màn hình WristNav | ProbeWatch tìm thấy dấu vết framework ứng dụng động/QJS trong **ảnh firmware 2.2.111**, chưa xác định được cách cài được hỗ trợ và chưa ghi nhận chạy mini-app WristNav trên thiết bị. Gadgetbridge mô tả nhắn tin đến app Vela đã có sẵn nói chung. Tri Wahyu nghiên cứu firmware 2.2.110 và hệ điều hành thay thế; Byterialab cung cấp phân tích nền tảng/watchface đúng mẫu nhưng chưa xác lập cơ chế cài app được hỗ trợ trên 2.2.111. **Bằng chứng gián tiếp** cho framework, **giả thuyết** cho khả năng triển khai. [ProbeWatch · QJS][probe-qjs] · [Gadgetbridge · Watch App Messages][gb-watch-app] · [Tri Wahyu][tri] · [Byterialab][byteria] | **NO-GO** cho cài hoặc chạy mini-app. |
+| Bản đồ động hoặc tuyến đơn giản | **Chưa xác định** giao diện nhận hình học tuyến hoặc bộ hiển thị bản đồ trên mẫu thử. Tài liệu 5 Active chỉ xác nhận vị trí từ Mi Fitness để ghi quỹ đạo tập luyện. Tài liệu bản đồ thể thao của Xiaomi Watch S5 41mm mô tả một model khác. [Xiaomi · GPS của 5 Active][xiaomi-gps] · [Xiaomi · Watch S5 41mm][xiaomi-s5] | **NO-GO** trên đồng hồ. Tiếp tục dùng preview trên iPhone. |
+
+Gadgetbridge và ProbeWatch có liên hệ nguồn vì phần triển khai SPP của ProbeWatch tham khảo Gadgetbridge. Kết quả thiết bị Linux của ProbeWatch có giá trị đối chiếu; mô tả giao thức trong hai dự án không được tính là hai đặc tả độc lập. Kết quả mã nguồn, phân tích tĩnh và phép đo thiết bị có độ chắc chắn riêng. Các nguồn được dùng để đối chiếu, không nhập mã, schema hay phụ thuộc AGPL vào WristNav.
+
+### Phase 5.1 đề xuất · Xác minh dọn kết nối trên iPhone
+
+Tái sử dụng IPA `40f9543` và Watch Lab hiện có sau khi người dùng duyệt. Mục tiêu là xác minh hai nhánh kết thúc còn thiếu trên firmware 2.2.111 bằng thao tác metadata hiện đã được chấp thuận riêng trong UI.
+
+1. Giữ đồng hồ ghép nối với Mi Fitness, tắt mock, xác nhận Mi Fitness đang kết nối và gửi một thông báo mô phỏng làm mốc. Sau đó dùng **Tra cứu FDAB** để chọn đúng đồng hồ và xác nhận **GATT Discovery**.
+2. Thử tối đa hai lượt riêng. Lượt đầu bấm **Dừng** khi discovery còn chạy. Lượt sau chuyển WristNav xuống nền khi discovery còn chạy rồi mở lại. Giữ timeout 15 giây. Nếu discovery hoàn tất trước thao tác, ghi **chưa đo được nhánh hủy**, không dùng kết quả đó để tính đạt và không kéo dài phiên để tạo lỗi.
+3. Sau mỗi lượt, ghi mốc thao tác, trạng thái cuối của Watch Lab, sự xuất hiện của yêu cầu ghép nối nếu có, trạng thái Mi Fitness và kết quả của một thông báo mô phỏng. Nếu có hộp thoại ghép nối, mất đồng bộ hoặc mất thông báo, dừng thử và lưu hiện tượng. Chỉ lưu thông tin tổng hợp và metadata.
+
+**Điều kiện đạt:** mỗi thao tác thực sự xảy ra khi discovery còn chạy, Watch Lab thoát trạng thái đang chạy và không tự kết nối lại, Mi Fitness vẫn kết nối khi kiểm tra và đồng hồ nhận được thông báo sau mỗi ca. Kết quả phục vụ quyết định giữ chẩn đoán GATT lấy metadata. Thử nghiệm trao đổi dữ liệu ứng dụng chỉ đáng cân nhắc khi có giao diện do nhà sản xuất hỗ trợ, tài liệu về quyền truy cập/đồng tồn tại và phê duyệt riêng.
+
+[gb-pr]: https://codeberg.org/Freeyourgadget/Gadgetbridge/pulls/4118
+[gb-uuids]: https://codeberg.org/Freeyourgadget/Gadgetbridge/src/commit/c9750aef43fdc7889eeec1017a578788dc8f0963/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiUuids.java
+[gb-auth]: https://codeberg.org/Freeyourgadget/Gadgetbridge/src/commit/c9750aef43fdc7889eeec1017a578788dc8f0963/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiAuthService.java
+[gb-ble-v2]: https://codeberg.org/Freeyourgadget/Gadgetbridge/src/commit/c9750aef43fdc7889eeec1017a578788dc8f0963/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiBleProtocolV2.java
+[gb-ble-v1]: https://codeberg.org/Freeyourgadget/Gadgetbridge/src/commit/c9750aef43fdc7889eeec1017a578788dc8f0963/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiCharacteristicV1.java
+[gb-navigation]: https://gadgetbridge.org/basics/features/navigation/
+[gb-watch-app]: https://gadgetbridge.org/internals/automations/intents/#watch-app-messages-api
+[probe-sdp]: https://cperales.github.io/probewatch/device/#sdp-services
+[probe-tested]: https://cperales.github.io/probewatch/commands-tested/#reads
+[probe-setup]: https://cperales.github.io/probewatch/setup/#prerequisites
+[probe-session]: https://cperales.github.io/probewatch/session/
+[probe-protocol]: https://cperales.github.io/probewatch/protocol/
+[probe-watchface-test]: https://cperales.github.io/probewatch/watchface-installers/#measured-install-22111-2026-11-29
+[probe-qjs]: https://cperales.github.io/probewatch/watchface-installers/#dynamic-app-qjs-fw-22111
+[easyface-move]: https://github.com/m0tral/EasyFace/issues/61
+[sig-fe95]: https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Assigned_Numbers/out/en/Assigned_Numbers.pdf#page=133
+[sig-fdab]: https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Assigned_Numbers/out/en/Assigned_Numbers.pdf?v=1728653222807#page=127
+[sig-hrs]: https://www.bluetooth.com/specifications/specs/heart-rate-service-1-0/
+[sig-hr-numbers]: https://www.bluetooth.com/wp-content/uploads/Files/Specification/Assigned_Numbers.pdf?v=1704165718337#page=97
+[apple-cb]: https://developer.apple.com/documentation/corebluetooth
+[apple-retrieve]: https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/retrieveconnectedperipherals(withservices:)
+[apple-cancel]: https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/cancelperipheralconnection(_:)
+[apple-ea]: https://developer.apple.com/documentation/externalaccessory/
+[xiaomi-faces]: https://www.mi.com/my/support/faq/details/KA-483511/
+[xiaomi-gps]: https://www.mi.com/global/support/faq/details/KA-484796/
+[xiaomi-s5]: https://www.mi.com/global/support/faq/details/KA-741723/
+[tri]: https://github.com/triwahyu45/RE_Redmi-Watch-5-Active
+[byteria]: https://github.com/Byterialab/xiaomi-smart-watch-research
+
 ## Phase 4.1 · Tiến độ tuyến và vòng đời mô phỏng
 
 Quan sát trên Expo Go: đường đã đi vẫn xanh vì MapCanvas nhận toàn bộ hình học mà chưa nhận tiến độ. Navigation Engine giờ xuất quãng đường đơn điệu đã khớp trên tuyến. Bản đồ dùng cùng hình học để nội suy điểm tách. Nền xám ổn định nằm dưới phần xanh còn lại để giữ thứ tự nét khi Apple Maps cập nhật polyline, kể cả đoạn tự giao. Khi tính lại tuyến thành công, tiến độ bắt đầu từ 0 trên hình học mới.
@@ -31,7 +113,7 @@ Người dùng xác nhận **8/8 hạng mục đạt** trên iPhone qua Expo Go 
 | FDAB Lookup mô phỏng | Đạt |
 | GATT Discovery mô phỏng | Đạt |
 
-Các mục Bluetooth trên Expo Go dùng dữ liệu mô phỏng. Discovery bằng CoreBluetooth trên đồng hồ thật và GPS nền ngoài thực địa vẫn cần xác minh riêng trên bản standalone.
+Các mục Bluetooth trên Expo Go dùng dữ liệu mô phỏng. Kết quả CoreBluetooth trên bản standalone được ghi ở Phase 5. GPS nền ngoài thực địa vẫn cần xác minh riêng.
 
 ## Phase 4 · Kết quả iPhone thật và GATT Discovery
 
@@ -53,7 +135,7 @@ Hai lần tra cứu xác nhận iOS trả về một mục có tên phù hợp k
 4. Kiểm tra **Dừng GATT Discovery**, sau đó thử một lượt mới rồi đưa app xuống nền. App hủy yêu cầu kết nối cục bộ khi hoàn tất, hết hạn, dừng hoặc xuống nền. Phép hủy của CoreBluetooth có thể giữ nguyên liên kết vật lý mà Mi Fitness vẫn dùng. [Apple · Hủy kết nối cục bộ](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/cancelperipheralconnection(_:))
 5. Đối chiếu Mi Fitness và thử thông báo mô phỏng sau mỗi thử nghiệm. Chỉ ghi kết quả, UUID và property có được, tránh hậu tố định danh, MAC, serial và dữ liệu cá nhân. Cuộn tab Đồng hồ lên xuống với Watch Lab mở để kiểm tra nội dung luôn nằm bên dưới thanh trạng thái.
 
-**Trạng thái:** IPA tại `93ab274` xác minh được tra cứu FDAB và quét BLE. GATT Discovery mới và thay đổi bố cục cuộn chưa được biên dịch bằng Xcode hoặc kiểm tra trên iPhone. Cần xác nhận riêng trước lượt IPA nghiên cứu tiếp theo.
+**Trạng thái:** IPA tại `93ab274` xác minh được tra cứu FDAB và quét BLE. IPA Phase 4.1 tại `40f9543` đã chạy GATT Discovery trên iPhone thật. Xem Phase 5 để biết kết quả và các ca hủy còn thiếu. Chưa có kết quả kiểm tra riêng cho bố cục khi cuộn Watch Lab trên iPhone.
 
 ## Phase 2 · Quan sát thực tế
 
@@ -70,7 +152,7 @@ Hai lần tra cứu xác nhận iOS trả về một mục có tên phù hợp k
 | UUID | Bằng chứng cụ thể | Quyết định |
 | --- | --- | --- |
 | `1101` | `XiaomiUuids` định nghĩa UUID Serial Port mà lớp SPP dùng. ProbeWatch ghi nhận trong SDP/RFCOMM đúng mẫu trên **2.2.110**; các phép đọc Xiaomi Protobuf của dự án đó cũng có kết quả được ghi riêng trên **2.2.111** (Linux). [Mã UUID](https://codeberg.org/Freeyourgadget/Gadgetbridge/src/commit/c9750aef43fdc7889eeec1017a578788dc8f0963/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiUuids.java) · [Bảng SDP](https://cperales.github.io/probewatch/device/#sdp-services) · [Kết quả theo firmware](https://cperales.github.io/probewatch/commands-tested/#reads) | UUID SDP của SPP Classic/RFCOMM. CoreBluetooth dùng GATT trên LE hoặc BR/EDR, nên không dùng bộ lọc GATT để mở kênh serial này. Chưa có bằng chứng mẫu này cung cấp giao thức External Accessory/MFi cho WristNav. |
-| `FDAB` | Bluetooth SIG gán cho Xiaomi. ProbeWatch ghi nhận đây là dịch vụ **GATT qua BR/EDR** của M2351W1 trên **2.2.110**; danh sách UUID cache của Linux không đổi sau cập nhật **2.2.111**, nhưng nguồn nói rõ không đọc lại được đầy đủ SDP. Nguồn cũng báo có bảng ATT trên cả hai bearer ở 2.2.111, song không công bố toàn bộ UUID cho lần đo đó. [Bluetooth SIG](https://www.bluetooth.com/wp-content/uploads/Files/Specification/HTML/Assigned_Numbers/out/en/Assigned_Numbers.pdf?v=1717748434825#page=122) · [ProbeWatch, Bluetooth identity và SDP](https://cperales.github.io/probewatch/device/#bluetooth-identity) · [Đo GATT 2.2.111](https://cperales.github.io/probewatch/commands-tested/#dlvp-gatt-probe) | Bộ lọc duy nhất cho thao tác **Tra cứu FDAB**, có căn cứ theo mẫu. Chưa xác minh iOS trả mục khớp cho chiếc đang thử, hay dịch vụ này có chức năng nhận chỉ dẫn. |
+| `FDAB` | Bluetooth SIG gán cho Xiaomi. ProbeWatch ghi nhận đây là dịch vụ **GATT qua BR/EDR** của M2351W1 trên **2.2.110**; danh sách UUID cache của Linux không đổi sau cập nhật **2.2.111**, nhưng nguồn nói rõ không đọc lại được đầy đủ SDP. Nguồn cũng báo có bảng ATT trên cả hai bearer ở 2.2.111. [Bluetooth SIG · FDAB][sig-fdab] · [ProbeWatch, Bluetooth identity và SDP](https://cperales.github.io/probewatch/device/#bluetooth-identity) · [Đo GATT 2.2.111](https://cperales.github.io/probewatch/commands-tested/#dlvp-gatt-probe) | Bộ lọc duy nhất cho thao tác **Tra cứu FDAB**. Phase 4 và Phase 5 đã xác nhận iOS trả mục khớp, chưa xác minh chức năng nhận chỉ dẫn. |
 | `FE95` | Có trong tập UUID BLE dùng chung của Gadgetbridge. Thử nghiệm bật/tắt trên iPhone không liên hệ tín hiệu quan sát với đồng hồ mục tiêu. [Mã UUID](https://codeberg.org/Freeyourgadget/Gadgetbridge/src/commit/c9750aef43fdc7889eeec1017a578788dc8f0963/app/src/main/java/nodomain/freeyourgadget/gadgetbridge/service/devices/xiaomi/XiaomiUuids.java) | Không dùng cho bước tra cứu đồng hồ. |
 
 Apple cho phép `retrieveConnectedPeripherals(withServices:)` trả peripheral mà ứng dụng khác đang kết nối nếu hệ thống biết dịch vụ khớp. Điều này khác quét quảng bá. Tra cứu chỉ đọc danh sách hệ thống, độc lập với scan, có thể rỗng và không xác nhận loại bearer, model hay trạng thái ghép nối Mi Fitness. Hỗ trợ GATT qua BR/EDR trong CoreBluetooth không cung cấp socket RFCOMM/SPP công khai. External Accessory cần giao thức phụ kiện được hỗ trợ. [Apple · Tra cứu thiết bị](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/retrieveconnectedperipherals(withservices:)) · [Apple · GATT qua BR/EDR](https://developer.apple.com/videos/play/wwdc2019/901/?time=447) · [Apple · External Accessory](https://developer.apple.com/library/archive/qa/qa1657/_index.html)
@@ -89,7 +171,7 @@ Apple cho phép `retrieveConnectedPeripherals(withServices:)` trả peripheral m
 | --- | --- |
 | Hệ điều hành | Xiaomi ghi Xiaomi HyperOS cho sản phẩm. Byterialab báo cáo RT-Thread RTOS trong nghiên cứu đúng mẫu. Tên HyperOS là bằng chứng chính thức cấp sản phẩm. RT-Thread là kết quả phân tích cộng đồng, chưa xác minh lại trên 2.2.111. [Xiaomi UK](https://www.mi.com/uk/product/redmi-watch-5-active/specs/) · [Byterialab](https://github.com/Byterialab/xiaomi-smart-watch-research) |
 | Phần cứng | Hai repo cộng đồng báo cáo SiFli SF32LB551, kiến trúc Arm Cortex-M33. Tài liệu SiFli xác nhận họ chip có hai lõi Cortex-M33 và mô tả cấu hình 240/48 MHz. Datasheet xác nhận kiến trúc của chip, chưa xác nhận trực tiếp linh kiện trong chiếc 2.2.111 đang thử. Tri Wahyu tham khảo Byterialab, vì vậy hai repo không được tính là hai phép xác minh phần cứng độc lập. [SiFli](https://www.sifli.com/en/node/2) · [Tri Wahyu](https://github.com/triwahyu45/RE_Redmi-Watch-5-Active) |
-| Bluetooth | Xiaomi công bố Bluetooth 5.3/BLE ở cấp sản phẩm và ghép nối qua Mi Fitness. Tài liệu họ chip SiFli ghi BLE 5.2; hai thông số thuộc hai đối tượng khác nhau và chưa có đối chiếu radio của thiết bị thật. CoreBluetooth có thể quan sát quảng bá mà iOS trả về. Khả năng thấy quảng bá khi đang ghép nối, UUID cụ thể và quyền truy cập dịch vụ vẫn chưa kiểm thử. Báo cáo BLE/SPP của cộng đồng không xác lập giao thức công khai cho app iOS. [Xiaomi India](https://www.mi.com/in/product/redmi-watch-5-active/specs/) · [Ghép nối Xiaomi](https://www.mi.com/ph/support/faq/details/KA-484658/) · [Apple CoreBluetooth](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/scanforperipherals(withservices:options:)) |
+| Bluetooth | Xiaomi công bố Bluetooth 5.3/BLE ở cấp sản phẩm và ghép nối qua Mi Fitness. Tài liệu họ chip SiFli ghi BLE 5.2; hai thông số thuộc hai đối tượng khác nhau và chưa có đối chiếu radio của thiết bị thật. Lượt quét Phase 4 chưa nhận diện được quảng bá của đồng hồ. Tra cứu FDAB và metadata GATT đã được xác minh, còn bearer và quyền đọc giá trị vẫn chưa xác định. [Xiaomi India](https://www.mi.com/in/product/redmi-watch-5-active/specs/) · [Ghép nối Xiaomi](https://www.mi.com/ph/support/faq/details/KA-484658/) · [Apple CoreBluetooth](https://developer.apple.com/documentation/corebluetooth/cbcentralmanager/scanforperipherals(withservices:options:)) |
 | Mặt đồng hồ | FAQ Xiaomi theo đúng mẫu mô tả mặt từ danh mục Mi Fitness và tùy chỉnh ảnh nền theo mẫu. SDK SiFli và các báo cáo định dạng binary của cộng đồng không xác lập quyền chạy ứng dụng hoặc nạp watchface tùy ý trên firmware gốc. [FAQ Xiaomi Malaysia, mục Watch Face Related](https://www.mi.com/my/support/faq/details/KA-483511/) |
 | App, dữ liệu động, dẫn đường | Chưa có bằng chứng về app bên thứ ba hoặc kênh được hãng hỗ trợ để iPhone gửi tốc độ, ETA, chỉ dẫn có cấu trúc hoặc hình học bản đồ tới firmware gốc. Màn hình báo tin nhắn đã được người dùng kiểm chứng. Giao diện riêng và bản đồ vẽ bởi WristNav trên đồng hồ vẫn là giả thuyết. |
 
@@ -116,7 +198,7 @@ Apple cho phép `retrieveConnectedPeripherals(withServices:)` trả peripheral m
 4. Thử dừng thủ công, xuống nền giữa lượt, từ chối rồi cấp lại quyền trong Cài đặt iOS. Sau đó xác nhận Mi Fitness vẫn đồng bộ và chạy lại dẫn đường mô phỏng để kiểm tra thông báo. Xem kết quả thật đã ghi ở Phase 4 và kịch bản GATT Discovery cần thử tiếp.
 5. Sau khi được duyệt IPA nghiên cứu, giữ nguyên ghép nối. Chạy **Tra cứu FDAB** với Mi Fitness đang kết nối, ghi số mục và trạng thái Bluetooth. Lặp phép tra cứu khi đồng hồ đã tắt và khi bật lại nếu người dùng đồng ý, không ghi hậu tố tên, MAC hoặc serial. So sánh kết quả với scan quảng bá ở từng trạng thái và xác nhận lại thông báo. Kết quả 0 mục là dữ liệu thực nghiệm hợp lệ.
 
-**Quyết định IPA:** GO có điều kiện cho một IPA nghiên cứu nhằm kiểm tra biên dịch Swift, quyền iOS và tra cứu FDAB trên iPhone thật, sau khi người dùng phê duyệt. NO-GO cho IPA với mục tiêu chứng minh hoặc cung cấp dẫn đường native, vì chưa có đường truyền Protobuf được hỗ trợ trên iOS và chưa xác minh phần nhận/hiển thị trên đồng hồ. Phase 2 chưa chạy Xcode, workflow hay build IPA.
+**Quyết định IPA hiện tại:** Phase 5.1 có thể dùng lại IPA `40f9543` đã xác minh CoreBluetooth và GATT Discovery. NO-GO cho IPA với mục tiêu cung cấp dẫn đường native, vì chưa có đường truyền Protobuf được hỗ trợ trên iOS và chưa xác minh phần nhận/hiển thị trên đồng hồ.
 
 ### IPA nghiên cứu iOS
 
