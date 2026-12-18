@@ -1,5 +1,11 @@
 # Lịch sử thay đổi
 
+## 0.4.0 · Nghiên cứu
+
+- Thêm Watch Lab tắt mặc định, preview dẫn đường trên iPhone và chẩn đoán BLE bằng CoreBluetooth ở bản standalone. Expo Go hỗ trợ mô phỏng.
+- Ghi nhận kết quả standalone V0.3.4.2 trên Redmi Watch 5 Active firmware 2.2.111. Đối chiếu các nghiên cứu cộng đồng và điều kiện để triển khai native.
+- Giữ kênh thông báo iOS. Module nghiên cứu chỉ quan sát quảng bá BLE và dừng quét khi rời phiên.
+
 ## 0.3.4.2
 
 - Sửa thứ tự hiển thị polyline trên Apple Maps khi đổi tuyến hoặc theme. Tuyến đang chọn có nét xanh 8 pt và viền tương phản, tuyến thay thế có nét xám 5 pt ở phần đường riêng.
