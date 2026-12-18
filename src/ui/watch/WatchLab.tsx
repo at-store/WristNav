@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { bluetoothAvailable, watchBluetooth } from '../../services/watchBluetooth';
-import { MockWatchTransport, scanSeconds, watchPreview, type Advertisement, type BluetoothState } from '../../services/watchDiagnostic';
+import { MockWatchTransport, scanSeconds, watchPreview, type Advertisement, type BluetoothState, type ConnectedReport } from '../../services/watchDiagnostic';
 import { Action, Panel } from '../components';
 import { spacing, type Palette } from '../theme';
 import { WatchPreview } from './WatchPreview';
@@ -14,7 +14,7 @@ const labels: Record<BluetoothState, string> = {
   unauthorized: 'Chưa cấp quyền Bluetooth cho WristNav',
   poweredOff: 'Bluetooth đang tắt',
   poweredOn: 'Bluetooth đang bật',
-  unavailable: 'Cần bản iOS standalone có module Bluetooth',
+  unavailable: 'Không thể đọc Bluetooth trong trạng thái hiện tại',
 };
 const clock = new Intl.DateTimeFormat('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' });
 
@@ -23,8 +23,9 @@ export function WatchLab({ colors }: { colors: Palette }) {
   const [simulated, setSimulated] = useState(!bluetoothAvailable);
   const [paired, setPaired] = useState(false);
   const [state, setState] = useState<BluetoothState>('unknown');
-  const [busy, setBusy] = useState<'status' | 'scan'>();
+  const [busy, setBusy] = useState<'status' | 'scan' | 'connected'>();
   const [devices, setDevices] = useState<Advertisement[]>([]);
+  const [connected, setConnected] = useState<ConnectedReport>();
   const [journal, setJournal] = useState<{ id: number; text: string }[]>([]);
   const [preview] = useState(() => watchPreview(Date.now()));
   const nextLog = useRef(0);
@@ -47,7 +48,7 @@ export function WatchLab({ colors }: { colors: Palette }) {
     };
   }, [diagnostic]);
 
-  async function run(operation: 'status' | 'scan') {
+  async function run(operation: 'status' | 'scan' | 'connected') {
     if (operationRef.current) return;
     const token = Symbol();
     operationRef.current = token;
@@ -58,6 +59,14 @@ export function WatchLab({ colors }: { colors: Palette }) {
         if (token !== operationRef.current) return;
         setState(current);
         log(labels[current]);
+      } else if (operation === 'connected') {
+        setConnected(undefined);
+        log(paired && !simulated ? 'Tra cứu FDAB · người dùng xác nhận Mi Fitness đang kết nối' : 'Tra cứu FDAB');
+        const report = await diagnostic.retrieveConnected();
+        if (token !== operationRef.current) return;
+        setState(report.state);
+        setConnected(report);
+        log(report.state === 'poweredOn' ? `Tra cứu FDAB · ${report.devices.length} mục khớp` : labels[report.state]);
       } else {
         setDevices([]);
         log(paired && !simulated ? 'Bắt đầu quét · người dùng xác nhận Mi Fitness đang kết nối' : 'Bắt đầu quét');
@@ -82,12 +91,12 @@ export function WatchLab({ colors }: { colors: Palette }) {
     <>
       <Panel title="Bluetooth Diagnostic" colors={colors}>
         <Text style={{ color: colors.text }}>{simulated ? 'Nguồn: mô phỏng' : 'Nguồn: CoreBluetooth trên iPhone'}</Text>
-        {!bluetoothAvailable && <Text style={{ color: colors.muted }}>{labels.unavailable}. Expo Go dùng dữ liệu mẫu.</Text>}
+        {!bluetoothAvailable && <Text style={{ color: colors.muted }}>Cần bản iOS standalone có module Bluetooth. Expo Go dùng dữ liệu mẫu.</Text>}
         {bluetoothAvailable && <View style={styles.switchRow}>
           <Text style={[styles.fill, { color: colors.muted }]}>Dùng dữ liệu mô phỏng</Text>
           <Switch value={simulated} disabled={!!busy} trackColor={{ true: colors.primary }}
             accessibilityLabel="Dùng dữ liệu mô phỏng" onValueChange={(enabled) => {
-              setSimulated(enabled); setDevices([]); setState('unknown');
+              setSimulated(enabled); setDevices([]); setConnected(undefined); setState('unknown');
             }} />
         </View>}
         <Text accessibilityLiveRegion="polite" style={{ color: colors.muted }}>{labels[state]}</Text>
@@ -99,7 +108,7 @@ export function WatchLab({ colors }: { colors: Palette }) {
         <View style={styles.switchRow}>
           <Action label="Kiểm tra trạng thái" onPress={() => void run('status')} disabled={!!busy} colors={colors} />
           <Action label={busy === 'scan' ? 'Dừng quét' : 'Quét BLE'} variant="primary" colors={colors}
-            disabled={busy === 'status'} onPress={() => {
+            disabled={busy !== undefined && busy !== 'scan'} onPress={() => {
               if (busy === 'scan') void diagnostic.stop().catch(() => log('Không dừng được ngay, lượt quét sẽ tự hết hạn.'));
               else void run('scan');
             }} />
@@ -111,6 +120,16 @@ export function WatchLab({ colors }: { colors: Palette }) {
             {device.services.length ? `UUID quảng bá: ${device.services.join(', ')}` : 'Quảng bá không kèm UUID dịch vụ'}
           </Text>
         </View>)}
+        <Text style={{ color: colors.text, fontWeight: '700' }}>Tra cứu GATT hệ thống</Text>
+        <Text style={{ color: colors.muted }}>Lọc thiết bị đang kết nối theo UUID FDAB. Kết quả khớp chỉ cho biết iOS trả về dịch vụ này.</Text>
+        <Action label={busy === 'connected' ? 'Đang tra cứu…' : 'Tra cứu FDAB'} onPress={() => void run('connected')}
+          disabled={!!busy} colors={colors} />
+        {connected && <View accessibilityLiveRegion="polite" style={styles.lookup}>
+          <Text style={{ color: colors.muted }}>{connected.state !== 'poweredOn' ? labels[connected.state] :
+            connected.devices.length ? `${connected.devices.length} mục khớp bộ lọc` :
+              'iOS không trả về mục khớp FDAB. Chưa thể kết luận đồng hồ đã ngắt kết nối.'}</Text>
+          {connected.devices.map(({ id, name }) => <Text key={id} style={{ color: colors.text }}>{name ?? 'Thiết bị không tên'}</Text>)}
+        </View>}
         <Text style={{ color: colors.text, fontWeight: '700' }}>Nhật ký phiên</Text>
         {journal.length ? journal.map(({ id, text }) => <Text key={id} style={{ color: colors.muted }}>{text}</Text>) :
           <Text style={{ color: colors.muted }}>Chưa có thao tác chẩn đoán.</Text>}
@@ -126,5 +145,6 @@ export function WatchLab({ colors }: { colors: Palette }) {
 const styles = StyleSheet.create({
   switchRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: spacing.sm },
   fill: { flex: 1 },
+  lookup: { gap: spacing.xs },
   device: { paddingTop: spacing.sm, borderTopWidth: StyleSheet.hairlineWidth, gap: spacing.xs },
 });

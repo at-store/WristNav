@@ -2,6 +2,9 @@
 
 ## 0.4.0 · Nghiên cứu
 
+- Phase 2 ghi lại kết quả nRF Connect trên M2351W1 firmware 2.2.111, đối chiếu Gadgetbridge PR #4118, UUID GATT và giới hạn Classic SPP trên iOS.
+- Thêm tra cứu đọc danh sách GATT hệ thống theo FDAB khi người dùng bấm nút. Giữ riêng kết quả quét BLE và mô phỏng Expo Go.
+
 - Thêm Watch Lab tắt mặc định, preview dẫn đường trên iPhone và chẩn đoán BLE bằng CoreBluetooth ở bản standalone. Expo Go hỗ trợ mô phỏng.
 - Ghi nhận kết quả standalone V0.3.4.2 trên Redmi Watch 5 Active firmware 2.2.111. Đối chiếu các nghiên cứu cộng đồng và điều kiện để triển khai native.
 - Giữ kênh thông báo iOS. Module nghiên cứu chỉ quan sát quảng bá BLE và dừng quét khi rời phiên.

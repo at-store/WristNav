@@ -7,12 +7,17 @@ export type ScanReport = {
   reason: 'completed' | 'cancelled' | 'unavailable';
   devices: Advertisement[];
 };
+export type ConnectedReport = {
+  state: BluetoothState;
+  devices: { id: string; name?: string }[];
+};
 
 export const scanSeconds = 8;
 
 export interface BluetoothDiagnosticBridge {
   status(): Promise<BluetoothState>;
   scan(seconds: number): Promise<ScanReport>;
+  retrieveConnected(): Promise<ConnectedReport>;
   stop(): Promise<void>;
 }
 
@@ -27,6 +32,7 @@ export function createBluetoothTransport(diagnostic: BluetoothDiagnosticBridge):
 export const unavailableDiagnostic: BluetoothDiagnosticBridge = {
   async status() { return 'unavailable'; },
   async scan() { return { state: 'unavailable', reason: 'unavailable', devices: [] }; },
+  async retrieveConnected() { return { state: 'unavailable', devices: [] }; },
   async stop() {},
 };
 
@@ -38,6 +44,9 @@ export class MockWatchTransport implements BluetoothTransport {
 
   diagnostic: BluetoothDiagnosticBridge = {
     status: async () => 'poweredOn',
+    retrieveConnected: async () => ({
+      state: 'poweredOn', devices: [{ id: 'mock-system-1', name: 'Thiết bị GATT mẫu' }],
+    }),
     scan: async () => {
       this.complete({ state: 'poweredOn', reason: 'cancelled', devices: [] });
       return new Promise<ScanReport>((resolve) => {

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
-import { createBluetoothTransport, MockWatchTransport, scanSeconds, watchPreview, type BluetoothDiagnosticBridge } from '../src/services/watchDiagnostic';
+import { createBluetoothTransport, MockWatchTransport, scanSeconds, unavailableDiagnostic, watchPreview, type BluetoothDiagnosticBridge } from '../src/services/watchDiagnostic';
 import { createNotificationTransport, redmiWatch5Active, simplifyWatchRoute } from '../src/services/watchTransport';
 
 test('notification adapter preserves body and delay, passes through scheduling failure, and reports submission only', async () => {
@@ -21,6 +21,7 @@ test('notification adapter preserves body and delay, passes through scheduling f
 
 test('Bluetooth transport delegates only diagnostics and does not send a navigation frame', async () => {
   let scans = 0;
+  let lookups = 0;
   const diagnostic: BluetoothDiagnosticBridge = {
     async status() { return 'unauthorized'; },
     async scan(seconds) {
@@ -29,15 +30,32 @@ test('Bluetooth transport delegates only diagnostics and does not send a navigat
       return { state: 'unauthorized', reason: 'unavailable', devices: [] };
     },
     async stop() {},
+    async retrieveConnected() {
+      lookups++;
+      return { state: 'poweredOn', devices: [] };
+    },
   };
   const transport = createBluetoothTransport(diagnostic);
   assert.deepEqual(await transport.send({ kind: 'navigation', frame: watchPreview(0) }), { status: 'unsupported' });
+  assert.equal(scans, 0);
+  assert.equal(lookups, 0);
+  assert.deepEqual(await transport.diagnostic.retrieveConnected(), { state: 'poweredOn', devices: [] });
+  assert.equal(lookups, 1);
   assert.equal(scans, 0);
   assert.equal(await transport.diagnostic.status(), 'unauthorized');
   assert.equal((await transport.diagnostic.scan(scanSeconds)).reason, 'unavailable');
   assert.equal(scans, 1);
   assert.equal(redmiWatch5Active.pairedAdvertising, 'unverified');
   assert.equal(redmiWatch5Active.nativeApps, 'no-public-path');
+});
+
+test('connected lookup fixtures stay distinct from advertisements and unavailable native support', async () => {
+  const mock = new MockWatchTransport();
+  const scan = mock.diagnostic.scan(scanSeconds);
+  const lookup = await mock.diagnostic.retrieveConnected();
+  assert.deepEqual(lookup.devices, [{ id: 'mock-system-1', name: 'Thiết bị GATT mẫu' }]);
+  assert.ok((await scan).devices.every(({ id }) => id !== lookup.devices[0].id));
+  assert.deepEqual(await unavailableDiagnostic.retrieveConnected(), { state: 'unavailable', devices: [] });
 });
 
 test('mock supports scan cancellation, replacement and advertisements without a name, RSSI or UUID', async () => {

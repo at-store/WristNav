@@ -16,6 +16,10 @@ public class WristNavBluetoothModule: Module {
       scanner.scan(seconds: seconds, promise: promise)
     }.runOnQueue(.main)
 
+    AsyncFunction("retrieveConnected") { (promise: Promise) in
+      scanner.retrieveConnected(promise)
+    }.runOnQueue(.main)
+
     AsyncFunction("stop") {
       scanner.stop()
     }.runOnQueue(.main)
@@ -30,10 +34,12 @@ public class WristNavBluetoothModule: Module {
 }
 
 private final class ForegroundScanner: NSObject, CBCentralManagerDelegate {
+  // ProbeWatch reports Xiaomi GATT FDAB on the M2351W1. This is a diagnostic filter, not the RFCOMM SPP UUID.
+  private static let connectedService = CBUUID(string: "FDAB")
   private lazy var central = CBCentralManager(delegate: self, queue: .main, options: [
     CBCentralManagerOptionShowPowerAlertKey: false
   ])
-  private var pendingStatus: Promise?
+  private var pendingStatus: ((String) -> Void)?
   private var statusDeadline: DispatchWorkItem?
   private var pendingScan: Promise?
   private var deadline: DispatchWorkItem?
@@ -53,12 +59,36 @@ private final class ForegroundScanner: NSObject, CBCentralManagerDelegate {
   }
 
   func requestStatus(_ promise: Promise) {
-    if UIApplication.shared.applicationState == .background {
-      promise.resolve("unavailable")
+    waitForState { value in promise.resolve(value) }
+  }
+
+  func retrieveConnected(_ promise: Promise) {
+    waitForState { [weak self] value in
+      guard let self, value == "poweredOn" else {
+        promise.resolve(["state": value, "devices": [[String: String]]()] as [String: Any])
+        return
+      }
+      guard UIApplication.shared.applicationState == .active else {
+        promise.resolve(["state": "unavailable", "devices": [[String: String]]()] as [String: Any])
+        return
+      }
+      let devices = self.central.retrieveConnectedPeripherals(withServices: [Self.connectedService])
+        .prefix(50).enumerated().map { entry -> [String: String] in
+          var device = ["id": String(entry.offset + 1)]
+          if let name = entry.element.name { device["name"] = name }
+          return device
+        }
+      promise.resolve(["state": value, "devices": devices] as [String: Any])
+    }
+  }
+
+  private func waitForState(_ completion: @escaping (String) -> Void) {
+    if UIApplication.shared.applicationState != .active {
+      completion("unavailable")
       return
     }
-    finishStatus()
-    pendingStatus = promise
+    finishStatus(overriding: "unavailable")
+    pendingStatus = completion
     if central.state != .unknown && central.state != .resetting {
       finishStatus()
     } else {
@@ -85,7 +115,7 @@ private final class ForegroundScanner: NSObject, CBCentralManagerDelegate {
   }
 
   func stop() {
-    finishStatus()
+    finishStatus(overriding: "unavailable")
     finish("cancelled")
   }
 
@@ -107,12 +137,12 @@ private final class ForegroundScanner: NSObject, CBCentralManagerDelegate {
     }
   }
 
-  private func finishStatus() {
-    guard let promise = pendingStatus else { return }
+  private func finishStatus(overriding stateOverride: String? = nil) {
+    guard let completion = pendingStatus else { return }
     statusDeadline?.cancel()
     statusDeadline = nil
     pendingStatus = nil
-    promise.resolve(state)
+    completion(stateOverride ?? state)
   }
 
   private func finish(_ reason: String) {

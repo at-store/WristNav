@@ -4,6 +4,8 @@
 
 Từ tab **Đồng hồ**, bật **Watch Lab** để xem giao diện dẫn đường mẫu và thử chẩn đoán BLE. Lab mặc định tắt. Expo Go chỉ dùng dữ liệu mô phỏng. Quét thật cần bản standalone có module CoreBluetooth, iPhone cấp quyền và lệnh quét do người dùng bấm. Luồng thông báo đang hoạt động vẫn dùng iOS và Mi Fitness. Xem [kết quả đối chiếu firmware 2.2.111 và kịch bản kiểm thử](docs/REDMI_WATCH_RESEARCH.md).
 
+Phase 2 thêm **Tra cứu FDAB**, tách riêng với quét quảng bá. Công cụ chỉ hỏi iOS về thiết bị đang kết nối có dịch vụ GATT khớp. Xem tài liệu nghiên cứu để hiểu vì sao lượt tra cứu có thể rỗng và vì sao kết quả khớp chưa chứng minh hỗ trợ dẫn đường native. IPA nghiên cứu chờ phê duyệt.
+
 Tuyến được chọn trên Apple Maps hiển thị màu xanh với nét 8 pt và viền theo theme. Tuyến thay thế hiện màu xám với nét 5 pt ở phần đường riêng. Các đoạn đường chung chỉ tô xanh theo tuyến đã chọn. Chạm phần đường riêng hoặc chọn trong danh sách để đổi tuyến. Khi dẫn đường, bản đồ chỉ hiển thị tuyến đang dùng.
 
 Để kiểm tra trên iPhone, tính tuyến có hai hoặc ba phương án chung một đoạn đường. Chạm luân phiên trên bản đồ và danh sách, đổi giữa Sáng và Tối, rồi bắt đầu dẫn đường và thử mô phỏng lệch tuyến. Kiểm tra đường xanh liền mạch, tuyến đang chọn khớp với danh sách và tuyến tính lại xuất hiện khi hoàn tất.
