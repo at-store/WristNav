@@ -76,8 +76,12 @@ test('uses along-route distance to the turn and deduplicates early and near noti
   assert.ok(turns[0].event.guidance && Math.abs(turns[0].event.guidance.meters - 210) < 1);
   assert.ok(turns[1].event.guidance && turns[1].event.guidance.meters <= 80);
   assert.ok(Math.abs((run.state().remaining ?? 0) - 260) < 1);
+  const progress = run.state().progressMeters;
+  run.sample(190);
+  assert.equal(run.state().progressMeters, progress);
   run.sample(100, 80, 100);
   assert.equal(run.state().reliable, false);
+  assert.equal(run.state().progressMeters, progress);
   assert.equal(turns[1].valid(), false);
   run.sample(230, 20);
   assert.equal(run.state().current, undefined);
@@ -145,6 +149,7 @@ test('keeps the last estimates through pause, signal loss and checkpoint restore
   assert.equal(restored.state().status, 'paused');
   assert.equal(restored.state().remaining, remaining);
   assert.equal(restored.state().seconds, seconds);
+  assert.equal(restored.state().progressMeters, run.state().progressMeters);
 
   run.engine.resume();
   assert.equal(run.state().remaining, undefined);
@@ -163,11 +168,14 @@ test('successful reroute installs new geometry, retains the original target and 
     assert.deepEqual(target, point(480));
     return { ...route, paths: [[origin, point(240, 100), target]] };
   });
+  run.sample(40);
+  assert.ok((run.state().progressMeters ?? 0) > 0);
   run.sample(0, 100);
   run.sample(0, 100);
   run.sample(0, 100);
   await Promise.resolve();
   assert.equal(run.state().status, 'navigating');
+  assert.equal(run.state().progressMeters, 0);
   assert.deepEqual(run.state().route?.origin, point(0, 100));
   assert.deepEqual(run.state().route?.target, point(480));
   assert.equal(run.emitted.filter(({ event }) => event.reason === 'reroute').length, 1);

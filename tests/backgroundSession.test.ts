@@ -63,6 +63,7 @@ test('hydrates checkpoint and consumes ordered task batches without replaying a 
   assert.equal(saved.mode, 'standard');
   assert.equal(saved.engine.latestTime, b.timestamp);
   assert.ok(saved.engine.progress > 20);
+  assert.equal(first.snapshot().state.progressMeters, saved.engine.progress);
   assert.equal(saved.claimed.length, 1);
   assert.ok(!('fix' in saved));
 
@@ -70,7 +71,9 @@ test('hydrates checkpoint and consumes ordered task batches without replaying a 
   await restored.initialize();
   assert.equal(restored.snapshot().ownsLocation, true);
   assert.equal(restored.snapshot().state.reliable, false);
+  assert.equal(restored.snapshot().state.progressMeters, saved.engine.progress);
   await restored.batch([a, b, fixture.fix(42)]);
+  assert.ok((restored.snapshot().state.progressMeters ?? 0) > saved.engine.progress);
   assert.equal(fixture.starts(), 1);
   assert.equal(fixture.received.length, 1);
   await restored.pause();

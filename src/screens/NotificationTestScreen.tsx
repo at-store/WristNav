@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { ArrowDownLeft, ArrowLeft, ArrowRight, ArrowUp, Bell, ChevronDown, Flag, Timer } from '../ui/icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 import { directionScenarios, lockScreenScenario } from '../data/scenarios';
 import type { useNotificationTest } from '../hooks/useNotificationTest';
@@ -9,6 +9,7 @@ import type { NotificationLogEntry, PermissionState } from '../types/notificatio
 import { Action, Panel, ScreenScroll, SettingRow, TestRow } from '../ui/components';
 import { WatchIllustration } from '../ui/WatchIllustration';
 import { radius, spacing, type, type Palette } from '../ui/theme';
+import { WatchLab } from '../ui/watch/WatchLab';
 
 const permissionLabels: Record<PermissionState, string> = {
   undetermined: 'Chưa cấp quyền',
@@ -35,10 +36,11 @@ function JournalRow({ entry, colors, expanded }: { entry: NotificationLogEntry; 
   </View>;
 }
 
-export function NotificationTestScreen({ notifications, colors }: {
-  notifications: ReturnType<typeof useNotificationTest>; colors: Palette;
+export function NotificationTestScreen({ notifications, colors, active }: {
+  notifications: ReturnType<typeof useNotificationTest>; colors: Palette; active: boolean;
 }) {
   const [expanded, setExpanded] = useState(false);
+  const [labEnabled, setLabEnabled] = useState(false);
   const background = useSyncExternalStore(backgroundSession.subscribe, backgroundSession.snapshot);
   const { permission, busy, journal, checkPermission, requestPermission, openSettings, send } = notifications;
   const canRequest = permission?.canAskAgain &&
@@ -46,7 +48,7 @@ export function NotificationTestScreen({ notifications, colors }: {
   const canSend = Boolean(permission?.canSchedule);
 
   return (
-    <ScreenScroll title="Đồng hồ" colors={colors}>
+    <ScreenScroll title="Đồng hồ" colors={colors} keepBelowStatusBar>
       <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         <View style={styles.heroCopy}>
           <Text style={[styles.name, { color: colors.text }]}>Redmi Watch 5 Active</Text>
@@ -97,6 +99,14 @@ export function NotificationTestScreen({ notifications, colors }: {
         )) : <Text style={{ color: colors.muted }}>Chưa có yêu cầu gửi thử.</Text>}
         <Text style={[styles.caption, { color: colors.muted }]}>Kiểm tra màn hình đồng hồ để xác nhận thông báo đã đến.</Text>
       </Panel>
+      <Panel title="Watch Lab" colors={colors}>
+        <View style={styles.wrap}>
+          <Text style={{ color: colors.muted, flex: 1 }}>Công cụ nghiên cứu và xem trước trên iPhone.</Text>
+          <Switch accessibilityLabel="Bật Watch Lab" value={labEnabled} onValueChange={setLabEnabled}
+            trackColor={{ true: colors.primary }} />
+        </View>
+      </Panel>
+      {labEnabled && active && <WatchLab colors={colors} />}
     </ScreenScroll>
   );
 }

@@ -1,10 +1,11 @@
 import type { RoutePreview } from '../../services/routePlanning';
+import { prepareGeometry, splitRouteProgress } from '../../services/navigationGeometry';
 import type { Coordinate } from '../../types/route';
 
 type Point = { x: number; y: number };
 type Segment = { from: Point; to: Point };
 type Interval = [number, number];
-type Overlay = { key: string; coordinates: Coordinate[]; routeIndex: number; role: 'alternate' | 'outline' | 'selected' };
+type Overlay = { key: string; coordinates: Coordinate[]; routeIndex: number; role: 'alternate' | 'outline' | 'selected' | 'traveled' };
 
 const sharedTolerance = 2;
 const cellSize = 160;
@@ -159,4 +160,20 @@ export function routeOverlays(selected: RoutePreview | undefined, candidates: Ro
     });
   }
   return overlays;
+}
+
+export function liveRouteOverlays(route: RoutePreview) {
+  const geometry = prepareGeometry(route);
+  const id = geometryId(route);
+  const line = (coordinates: Coordinate[], leg: number, role: Overlay['role']): Overlay =>
+    ({ key: `live/${id}/${leg}/${role}`, coordinates, routeIndex: -1, role });
+  // MapKit re-adds overlays on coordinate updates. Keep the gray underlay static so
+  // the changing green remainder stays above it, including at self-intersections.
+  const underlay = (['outline', 'traveled'] as const).flatMap((role) =>
+    route.paths.flatMap((path, leg) => path.length > 1 ? [line(path, leg, role)] : []));
+  return (distance: number): Overlay[] => [
+    ...underlay,
+    ...splitRouteProgress(route.paths, geometry, distance).flatMap(({ remaining }, leg) =>
+      remaining && remaining.length > 1 ? [line(remaining, leg, 'selected')] : []),
+  ];
 }

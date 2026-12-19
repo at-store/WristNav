@@ -41,16 +41,19 @@ export function SectionTitle({ children, colors }: { children: ReactNode; colors
   return <Text accessibilityRole="header" style={[styles.sectionTitle, { color: colors.text }]}>{children}</Text>;
 }
 
-export function ScreenScroll({ title, children, colors }: { title: string; children: ReactNode; colors: Palette }) {
+export function ScreenScroll({ title, children, colors, keepBelowStatusBar = false }: {
+  title: string; children: ReactNode; colors: Palette; keepBelowStatusBar?: boolean;
+}) {
   const { top } = useSafeAreaInsets();
-  return (
+  const scroll = (
     <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode="interactive"
       style={{ backgroundColor: colors.background }} contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={[styles.page, { paddingTop: top + spacing.md }]}>
+      contentContainerStyle={[styles.page, { paddingTop: (keepBelowStatusBar ? 0 : top) + spacing.md }]}>
       <Text accessibilityRole="header" style={[styles.title, { color: colors.text }]}>{title}</Text>
       {children}
     </ScrollView>
   );
+  return keepBelowStatusBar ? <View style={{ flex: 1, backgroundColor: colors.background, paddingTop: top }}>{scroll}</View> : scroll;
 }
 
 export function Panel({ children, colors, title }: { children: ReactNode; colors: Palette; title?: string }) {
