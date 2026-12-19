@@ -1,5 +1,21 @@
 # Lịch sử thay đổi
 
+## 0.4.0 · Nghiên cứu
+
+- Phase 4.1 hiển thị vệt xám sau điểm tiến độ và tuyến xanh phía trước, dùng quãng đường đã khớp của Navigation Engine cho mô phỏng, GPS thật và GPS nền.
+- Dừng timer mô phỏng trong nền và tự tiếp tục phiên đang chạy khi trở lại iOS, giữ vị trí cũ và tránh phát lại thông báo. Phiên người dùng đã tạm dừng hoặc kết thúc vẫn giữ trạng thái.
+
+- Phase 4 ghi kết quả thực tế của IPA tại `93ab274` trên iPhone với Redmi Watch 5 Active firmware 2.2.111. Tra cứu FDAB trả đúng tên hai lần, quét BLE không nhận diện được đồng hồ.
+- Bổ sung GATT Discovery có xác nhận riêng, giới hạn vào lựa chọn từ lần tra cứu FDAB gần nhất và chỉ thu metadata dịch vụ/characteristic. Hủy kết nối cục bộ khi hoàn tất, hết hạn, dừng hoặc xuống nền.
+- Đặt vùng cuộn tab Đồng hồ dưới safe area trên cùng để nội dung không cuộn vào vùng thanh trạng thái.
+
+- Phase 2 ghi lại kết quả nRF Connect trên M2351W1 firmware 2.2.111, đối chiếu Gadgetbridge PR #4118, UUID GATT và giới hạn Classic SPP trên iOS.
+- Thêm tra cứu đọc danh sách GATT hệ thống theo FDAB khi người dùng bấm nút. Giữ riêng kết quả quét BLE và mô phỏng Expo Go.
+
+- Thêm Watch Lab tắt mặc định, preview dẫn đường trên iPhone và chẩn đoán BLE bằng CoreBluetooth ở bản standalone. Expo Go hỗ trợ mô phỏng.
+- Ghi nhận kết quả standalone V0.3.4.2 trên Redmi Watch 5 Active firmware 2.2.111. Đối chiếu các nghiên cứu cộng đồng và điều kiện để triển khai native.
+- Giữ kênh thông báo iOS. Module nghiên cứu chỉ quan sát quảng bá BLE và dừng quét khi rời phiên.
+
 ## 0.3.4.2
 
 - Sửa thứ tự hiển thị polyline trên Apple Maps khi đổi tuyến hoặc theme. Tuyến đang chọn có nét xanh 8 pt và viền tương phản, tuyến thay thế có nét xám 5 pt ở phần đường riêng.

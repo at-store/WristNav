@@ -66,7 +66,7 @@ function WristNav() {
           biasAllowed={biasAllowed} preferBackground={preferBackground} />
       </View>
       <View style={tab === 'watch' ? styles.screen : styles.hidden}>
-        <NotificationTestScreen notifications={notifications} colors={colors} />
+        <NotificationTestScreen notifications={notifications} colors={colors} active={tab === 'watch'} />
       </View>
       {tab === 'settings' && <View style={styles.screen}><SettingsScreen colors={colors} simulation={simulation}
         setSimulation={setSimulation} keepAwake={keepAwake} setKeepAwake={setKeepAwake}

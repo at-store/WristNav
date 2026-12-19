@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
+import { AppState } from 'react-native';
 
 import { createSimulationSource, type Simulation } from '../services/gpsSimulator';
 import type { LocationFix } from '../services/location';
 import { createNavigation, maxFixAgeMs, type NavigationState, type NotificationMode } from '../services/navigation';
 import { createNavigationNotifications } from '../services/navigationNotifications';
+import { createSimulationLifecycle } from '../services/simulationLifecycle';
 import type { RoutePreview } from '../services/routePlanning';
 import { valhalla } from '../services/routing/valhalla';
 import { navigationMessage } from '../ui/navigationMessage';
@@ -38,13 +40,29 @@ export function useLiveNavigation(
     clearNotifications: manager.clear,
     notificationMode: manager.mode,
   }), [manager, simulated, setSession, simulator]);
+  const lifecycle = useMemo(() => createSimulationLifecycle({ pause: engine.pause, resume: engine.resume }), [engine]);
 
   useEffect(() => () => engine.end(), [engine]);
   useEffect(() => {
-    if (!foregroundAvailable) engine.pause();
-  }, [foregroundAvailable, engine]);
+    if (!simulated && !foregroundAvailable) engine.pause();
+  }, [foregroundAvailable, engine, simulated]);
 
-  const receiving = foregroundAvailable && ['navigating', 'rerouting', 'error'].includes(state.status);
+  useEffect(() => {
+    if (!simulated) return;
+    const current = AppState.currentState;
+    lifecycle.setForeground(current === 'active' || current === 'inactive');
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'background') lifecycle.setForeground(false);
+      if (next === 'active') lifecycle.setForeground(true);
+    });
+    return () => {
+      subscription.remove();
+      lifecycle.clearSession();
+    };
+  }, [lifecycle, simulated]);
+
+  const running = ['navigating', 'rerouting', 'error'].includes(state.status);
+  const receiving = foregroundAvailable && running;
   useEffect(() => {
     if (!receiving || simulated) return;
     if (!fix) {
@@ -57,23 +75,32 @@ export function useLiveNavigation(
   }, [receiving, simulated, fix, engine]);
 
   useEffect(() => {
-    if (!receiving || !simulated || !state.route) return;
+    if (!simulated) return;
     const route = state.route;
-    const tick = () => {
+    lifecycle.update(running, route && (() => {
       const sample = simulator.sample(route, simulation, Date.now());
       setSimFix(sample);
       if (sample) engine.sample(sample);
       else engine.loseSignal();
-    };
-    const timer = setInterval(tick, 1000);
-    return () => clearInterval(timer);
-  }, [receiving, simulated, state.route, simulation, engine, simulator]);
+    }));
+  }, [running, simulated, state.route, simulation, engine, simulator, lifecycle]);
 
   function start(route: RoutePreview) {
+    lifecycle.clearSession();
     simulator.reset();
     setSimFix(undefined);
     engine.start(route);
   }
 
-  return { state, start, pause: engine.pause, resume: engine.resume, end: engine.end, simFix };
+  function pause() {
+    lifecycle.clearSession();
+    engine.pause();
+  }
+
+  function end() {
+    lifecycle.clearSession();
+    engine.end();
+  }
+
+  return { state, start, pause, resume: engine.resume, end, simFix };
 }

@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 
 import type { NotificationPermission, NotificationScenario, PermissionState } from '../types/notifications';
+import { createNotificationTransport } from './watchTransport';
 
 const { IosAuthorizationStatus } = Notifications;
 
@@ -54,7 +55,7 @@ export async function requestNotificationPermission() {
   );
 }
 
-export function scheduleNotification(scenario: NotificationScenario): Promise<string> {
+const notificationTransport = createNotificationTransport((scenario) => {
   return Notifications.scheduleNotificationAsync({
     content: {
       title: 'WristNav',
@@ -69,4 +70,10 @@ export function scheduleNotification(scenario: NotificationScenario): Promise<st
         }
       : null,
   });
+});
+
+export async function scheduleNotification(scenario: NotificationScenario): Promise<string> {
+  const receipt = await notificationTransport.send({ kind: 'notification', scenario });
+  if (receipt.status === 'submitted') return receipt.requestId;
+  throw new Error('Kênh thông báo không hỗ trợ dữ liệu này.');
 }

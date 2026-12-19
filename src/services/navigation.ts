@@ -13,6 +13,7 @@ export type NavigationState = {
   status: NavigationStatus;
   route?: RoutePreview;
   reliable: boolean;
+  progressMeters?: number;
   remaining?: number;
   seconds?: number;
   eta?: number;
@@ -84,8 +85,8 @@ export function createNavigation({
   let resumedAt = 0;
 
   function publish(value: NavigationState) {
-    state = value;
-    update(value);
+    state = value.route ? { ...value, progressMeters: value.status === 'arrived' ? geometry.length : progress } : value;
+    update(state);
   }
 
   function install(route: RoutePreview) {

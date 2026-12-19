@@ -6,7 +6,10 @@
     "icon": "./assets/icon.png",
     "ios": {
       "bundleIdentifier": "com.hoangpixel.wristnav",
-      "buildNumber": "7"
+      "buildNumber": "7",
+      "infoPlist": {
+        "NSBluetoothAlwaysUsageDescription": "Watch Lab dùng Bluetooth khi bạn yêu cầu để xem quảng bá BLE gần iPhone hoặc tra cứu thiết bị đang kết nối theo dịch vụ GATT."
+      }
     },
     "platforms": [
       "ios"

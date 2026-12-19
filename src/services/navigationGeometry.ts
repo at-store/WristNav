@@ -9,7 +9,7 @@ export function prepareGeometry(route: PlannedRoute) {
   const segments = route.paths.flatMap((path, leg) => path.slice(1).flatMap((end, index) => {
     const start = path[index];
     const distance = distanceBetween(start, end);
-    const segment = { start, end, offset: length, length: distance, leg };
+    const segment = { start, end, offset: length, length: distance, leg, index };
     length += distance;
     return distance > 0 ? [segment] : [];
   }));
@@ -54,13 +54,45 @@ export function matchPosition(geometry: Geometry, coordinate: Coordinate, progre
   return best;
 }
 
-export function coordinateAt(geometry: Geometry, distance: number): Coordinate | undefined {
-  const segment = geometry.segments.find((segment) => distance <= segment.offset + segment.length)
-    ?? geometry.segments.at(-1);
-  if (!segment) return undefined;
-  const fraction = Math.min(1, Math.max(0, (distance - segment.offset) / segment.length));
+function segmentAt(geometry: Geometry, distance: number) {
+  const { segments } = geometry;
+  let low = 0;
+  let high = segments.length - 1;
+  while (low < high) {
+    const mid = (low + high) >>> 1;
+    if (distance <= segments[mid].offset + segments[mid].length) high = mid;
+    else low = mid + 1;
+  }
+  return segments[low];
+}
+
+function pointOnSegment(segment: Geometry['segments'][number], distance: number): Coordinate {
+  if (distance <= segment.offset) return segment.start;
+  if (distance >= segment.offset + segment.length) return segment.end;
+  const fraction = (distance - segment.offset) / segment.length;
   return {
     latitude: segment.start.latitude + fraction * (segment.end.latitude - segment.start.latitude),
     longitude: segment.start.longitude + fraction * (segment.end.longitude - segment.start.longitude),
   };
+}
+
+export function coordinateAt(geometry: Geometry, distance: number): Coordinate | undefined {
+  const segment = segmentAt(geometry, distance);
+  if (!segment) return undefined;
+  return pointOnSegment(segment, distance);
+}
+
+export function splitRouteProgress(paths: Coordinate[][], geometry: Geometry, distance: number) {
+  const segment = segmentAt(geometry, distance);
+  return paths.map((path, leg) => {
+    if (!segment || !Number.isFinite(distance) || distance <= 0) return { remaining: path };
+    if (distance >= geometry.length || leg < segment.leg) return { traveled: path };
+    if (leg > segment.leg) return { remaining: path };
+    const { index, start, end } = segment;
+    const point = pointOnSegment(segment, distance);
+    return {
+      traveled: point === start ? path.slice(0, index + 1) : [...path.slice(0, index + 1), point],
+      remaining: point === end ? path.slice(index + 1) : [point, ...path.slice(index + 1)],
+    };
+  });
 }
