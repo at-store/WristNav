@@ -17,7 +17,13 @@ const themeOptions = [{ value: 'dark', label: 'Tối' }, { value: 'light', label
 const simulationModes = [{ value: 'normal', label: 'Dọc tuyến' }, { value: 'offRoute', label: 'Lệch tuyến' },
   { value: 'noise', label: 'GPS nhiễu' }, { value: 'lost', label: 'Mất GPS' }] as const;
 const speeds = [12, 36, 60].map((value) => ({ value, label: `${value} km/h` }));
-
+const speedLimits = [
+  { value: 0, label: 'Tắt' },
+  { value: 40, label: '40' },
+  { value: 50, label: '50' },
+  { value: 60, label: '60' },
+  { value: 80, label: '80' },
+] as const;
 export function SettingsScreen({ colors, darkMode, simulation, setSimulation, keepAwake, setKeepAwake, notificationMode,
   setNotificationMode, geoapifyConfigured, updateGeoapifyKey, appearance, setAppearance, biasAllowed, setBiasAllowed,
   preferBackground, setPreferBackground }: {
