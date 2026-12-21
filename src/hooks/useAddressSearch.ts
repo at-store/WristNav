@@ -30,5 +30,10 @@ export function useAddressSearch(active: boolean, bias?: Coordinate, key = geoap
     if (active) controller.search(query, true, bias);
   }
 
-  return { query, state, edit, search, dismiss, autocomplete: Boolean(key) };
+  function searchFor(value: string) {
+    setQuery(value);
+    if (active) controller.search(value, true, bias);
+  }
+
+  return { query, state, edit, search, searchFor, dismiss, autocomplete: Boolean(key) };
 }
