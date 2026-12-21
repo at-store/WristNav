@@ -24,9 +24,10 @@ const speedLimits = [
   { value: 60, label: '60' },
   { value: 80, label: '80' },
 ] as const;
+
 export function SettingsScreen({ colors, darkMode, simulation, setSimulation, keepAwake, setKeepAwake, notificationMode,
   setNotificationMode, geoapifyConfigured, updateGeoapifyKey, appearance, setAppearance, biasAllowed, setBiasAllowed,
-  preferBackground, setPreferBackground }: {
+  preferBackground, setPreferBackground, speedLimit, setSpeedLimit }: {
   colors: Palette;
   darkMode: boolean;
   simulation: Simulation;
@@ -43,6 +44,8 @@ export function SettingsScreen({ colors, darkMode, simulation, setSimulation, ke
   setBiasAllowed: (value: boolean) => void;
   preferBackground: boolean;
   setPreferBackground: (value: boolean) => void;
+  speedLimit: number;
+  setSpeedLimit: (value: number) => void;
 }) {
   const [keyInput, setKeyInput] = useState('');
   const [saving, setSaving] = useState(false);
@@ -76,6 +79,8 @@ export function SettingsScreen({ colors, darkMode, simulation, setSimulation, ke
       <Panel title="Dẫn đường" colors={colors}>
         <SettingRow icon={Bell} label="Mức thông báo" colors={colors} />
         <ChoiceGroup label="Mức thông báo" choices={notificationModes} value={notificationMode} onSelect={setNotificationMode} colors={colors} />
+        <SettingRow icon={Activity} label="Cảnh báo tốc độ (km/h)" colors={colors} />
+        <ChoiceGroup label="Cảnh báo tốc độ" choices={speedLimits} value={speedLimit} onSelect={setSpeedLimit} colors={colors} />
         <SettingRow icon={Sun} label="Giữ màn hình sáng" colors={colors} control={
           <Switch accessibilityLabel="Giữ màn hình sáng" value={keepAwake} onValueChange={setKeepAwake} trackColor={{ true: colors.accent }} />
         } />
