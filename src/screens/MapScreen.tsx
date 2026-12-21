@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { useKeepAwake } from 'expo-keep-awake';
+import * as Location from 'expo-location';
 import { ArrowUpRight, Check, CircleAlert, Ellipsis, LocateFixed, Navigation, Pause, Play, Square, X } from '../ui/icons';
 import { ActivityIndicator, Keyboard, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -82,6 +83,7 @@ export function MapScreen({ appState, mapVisible, colors, darkMode, notification
   const mapFix = background.ownsLocation ? background.fix : simulation.enabled && navigating ? foreground.simFix : fix;
   const [now, setClock] = useState(Date.now);
   const lastSpeedAlert = useRef(0);
+  const [compassHeading, setCompassHeading] = useState<number>();
   const currentFix = freshMapFix(mapFix, now);
   const readings = navigationReadouts(live.state, currentFix ? mapFix : undefined, now);
   const search = useAddressSearch(mapActive, biasAllowed ? fix?.coordinate : undefined, geoapifyKey);
@@ -112,6 +114,24 @@ export function MapScreen({ appState, mapVisible, colors, darkMode, notification
   const restoredDestination = useMemo<Destination | undefined>(() => restoredTarget && ({
     id: 'restored-destination', coordinate: restoredTarget, label: 'Điểm đến', address: '', source: 'pin',
   }), [restoredTarget]);
+
+  useEffect(() => {
+    if (!mapActive) return;
+    let active = true;
+    let sub: Location.LocationSubscription | undefined;
+    void Location.watchHeadingAsync((data) => {
+      if (!active) return;
+      const deg = data.trueHeading >= 0 ? data.trueHeading : data.magHeading;
+      if (Number.isFinite(deg)) setCompassHeading(deg);
+    }).then((subscription) => {
+      if (active) sub = subscription;
+      else subscription.remove();
+    }).catch(() => {});
+    return () => {
+      active = false;
+      sub?.remove();
+    };
+  }, [mapActive]);
 
   useEffect(() => {
     if (canUseBackgroundLocation && appState === 'active') void backgroundSession.checkPermission();
@@ -274,7 +294,7 @@ export function MapScreen({ appState, mapVisible, colors, darkMode, notification
     }}>
       {appState === 'active' && keepAwake && ['navigating', 'rerouting', 'error'].includes(live.state.status) && <KeepScreenAwake />}
       <MapCanvas active={mapActive} colors={colors} darkMode={darkMode} fix={mapFix} freshFix={currentFix}
-        bearing={currentFix ? movementBearing(mapFix, now) : undefined}
+        bearing={(currentFix ? movementBearing(mapFix, now) : undefined) ?? compassHeading}
         mapRef={map} destination={planner.destination ?? restoredDestination} route={route} onPin={navigating ? undefined : pin}
         routes={navigating ? undefined : planner.state.routes} via={navigating ? route?.via : planner.state.via}
         onSelectRoute={navigating ? undefined : planner.selectRoute} onPan={() => setFollow(false)}
