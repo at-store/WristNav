@@ -6,7 +6,10 @@ export const routingEndpoint = process.env.EXPO_PUBLIC_VALHALLA_ROUTE_URL?.trim(
 const timeoutMs = 12_000;
 const minIntervalMs = 2_000;
 let nextRequestAt = 0;
-
+export type VehicleCosting = 'motorcycle' | 'auto';
+let currentCosting: VehicleCosting = 'motorcycle';
+export function setRoutingVehicle(mode: VehicleCosting) { currentCosting = mode; }
+export function getRoutingVehicle(): VehicleCosting { return currentCosting; }
 class RoutingError extends Error {
   constructor(message: string, readonly retryAt?: number) {
     super(message);
@@ -96,8 +99,10 @@ async function requestRoutes(origin: Coordinate, destination: Coordinate, signal
         body: JSON.stringify({
           locations: locations.map((coordinate) => ({ ...asLocation(coordinate), type: 'break' })),
           ...(count > 0 && !via ? { alternates: count } : {}),
-          costing: 'motorcycle',
-          costing_options: { motorcycle: { use_highways: 0, exclude_highways: true, use_trails: 0 } },
+           costing: currentCosting,
+          ...(currentCosting === 'motorcycle'
+            ? { costing_options: { motorcycle: { use_highways: 0, exclude_highways: true, use_trails: 0 } } }
+            : {}),
           format: 'json',
           directions_type: 'instructions',
           units: 'kilometers',
