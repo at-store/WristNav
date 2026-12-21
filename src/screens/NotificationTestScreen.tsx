@@ -51,8 +51,8 @@ export function NotificationTestScreen({ notifications, colors, active }: {
     <ScreenScroll title="Đồng hồ" colors={colors} keepBelowStatusBar>
       <View style={[styles.hero, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         <View style={styles.heroCopy}>
-          <Text style={[styles.name, { color: colors.text }]}>Redmi Watch 5 Active</Text>
-          <Text style={[styles.caption, { color: colors.accent }]}>M2351W1</Text>
+          <Text style={[styles.name, { color: colors.text }]}>Redmi Watch 5</Text>
+          <Text style={[styles.caption, { color: colors.accent }]}>M2462W1</Text>
           <Text style={{ color: colors.muted }}>Kiểm tra kết nối trong Mi Fitness hoặc Bluetooth của iPhone.</Text>
         </View>
         <WatchIllustration />
