@@ -43,6 +43,7 @@ function WristNav() {
   const [keepAwake, setKeepAwake] = useState(false);
   const [biasAllowed, setBiasAllowed] = useState(false);
   const [preferBackground, setPreferBackground] = useState(false);
+  const [speedLimit, setSpeedLimit] = useState(0);
 
   useEffect(() => {
     if (canUseBackgroundLocation) {
@@ -63,7 +64,7 @@ function WristNav() {
         style={tab === 'map' ? styles.screen : styles.covered}>
         <MapScreen appState={appState} mapVisible={tab === 'map'} colors={colors} darkMode={darkMode} notifications={notifications}
           simulation={simulation} keepAwake={keepAwake} notificationMode={notificationMode} geoapifyKey={geoapifyKey}
-          biasAllowed={biasAllowed} preferBackground={preferBackground} />
+          biasAllowed={biasAllowed} preferBackground={preferBackground} speedLimit={speedLimit} />
       </View>
       <View style={tab === 'watch' ? styles.screen : styles.hidden}>
         <NotificationTestScreen notifications={notifications} colors={colors} active={tab === 'watch'} />
@@ -77,7 +78,8 @@ function WristNav() {
         geoapifyConfigured={Boolean(geoapifyKey ?? bundledGeoapifyKey)} updateGeoapifyKey={updateKey} darkMode={darkMode}
         appearance={appearance.preference} setAppearance={appearance.select}
         biasAllowed={biasAllowed} setBiasAllowed={setBiasAllowed}
-        preferBackground={preferBackground} setPreferBackground={setPreferBackground} /></View>}
+        preferBackground={preferBackground} setPreferBackground={setPreferBackground}
+        speedLimit={speedLimit} setSpeedLimit={setSpeedLimit} /></View>}
       <View accessibilityRole="tablist" style={[styles.tabs, { backgroundColor: colors.surface, borderColor: colors.line }]}>
         {tabs.map(({ id, label, icon: Icon }) => {
           const selected = tab === id;
