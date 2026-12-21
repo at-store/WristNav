@@ -1,12 +1,16 @@
+import { useState } from 'react';
 import { MapPin, Search, X } from '../icons';
 import { ActivityIndicator, Keyboard, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import type { useAddressSearch } from '../../hooks/useAddressSearch';
+import { getRoutingVehicle, setRoutingVehicle, type VehicleCosting } from '../../services/routing/valhalla';
 import type { Coordinate, Destination } from '../../types/route';
 import { distanceBetween } from '../../types/distance';
 import { formatDistance } from '../routeInstructions';
 import { IconButton } from '../components';
 import { elevation, radius, spacing, type Palette } from '../theme';
+
+const quickPois = ['Cây xăng', 'Cà phê', 'ATM', 'Bãi đỗ xe', 'Nhà thuốc', 'Bệnh viện'] as const;
 
 export function AddressSearch({ colors, search, onChoose, origin, top, available, darkMode, onHeight }: {
   colors: Palette;
@@ -18,9 +22,17 @@ export function AddressSearch({ colors, search, onChoose, origin, top, available
   darkMode: boolean;
   onHeight: (height: number) => void;
 }) {
+  const [vehicle, setVehicle] = useState<VehicleCosting>(getRoutingVehicle);
+
   function submit() {
     Keyboard.dismiss();
     void search.search();
+  }
+
+  function toggleVehicle() {
+    const next: VehicleCosting = vehicle === 'motorcycle' ? 'auto' : 'motorcycle';
+    setRoutingVehicle(next);
+    setVehicle(next);
   }
 
   const loading = search.state.status === 'loading';
@@ -46,6 +58,23 @@ export function AddressSearch({ colors, search, onChoose, origin, top, available
         />
         <IconButton label="Tìm địa chỉ" icon={Search} onPress={submit} disabled={loading} colors={colors} />
       </View>
+      {search.state.status === 'idle' && (
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips}>
+          <Pressable accessibilityRole="button" onPress={toggleVehicle}
+            style={[styles.chip, { backgroundColor: colors.accentSoft, borderColor: colors.accent }]}>
+            <Text style={[styles.chipText, { color: colors.accent }]}>
+              {vehicle === 'motorcycle' ? 'Xe máy' : 'Ô tô'}
+            </Text>
+          </Pressable>
+          {quickPois.map((poi) => (
+            <Pressable key={poi} accessibilityRole="button"
+              onPress={() => { Keyboard.dismiss(); search.searchFor(poi); }}
+              style={[styles.chip, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+              <Text style={[styles.chipText, { color: colors.text }]}>{poi}</Text>
+            </Pressable>
+          ))}
+        </ScrollView>
+      )}
       {loading && <View accessibilityLiveRegion="polite" style={[styles.notice, { backgroundColor: colors.surface }]}>
         <ActivityIndicator color={colors.accent} /><Text style={[styles.grow, { color: colors.text }]}>Đang tìm địa chỉ…</Text>
       </View>}
@@ -83,6 +112,9 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center', padding: spacing.xs, paddingLeft: spacing.lg, gap: spacing.xs,
     borderWidth: 1, borderRadius: radius.lg, boxShadow: elevation,
   },
+  chips: { gap: spacing.xs, paddingVertical: 2 },
+  chip: { paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, borderWidth: 1 },
+  chipText: { fontSize: 13, fontWeight: '700' },
   input: { flex: 1, fontSize: 16, minHeight: 44 },
   notice: { borderRadius: radius.md, padding: spacing.sm, gap: spacing.sm, flexDirection: 'row', alignItems: 'center' },
   results: { borderRadius: radius.lg, borderWidth: 1, overflow: 'hidden' },
