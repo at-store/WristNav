@@ -50,7 +50,7 @@ jobs:
           fi
           xcrun --sdk iphoneos --show-sdk-version
           test -z "${EXPO_PUBLIC_GEOAPIFY_API_KEY:-}"
-      - run: npm ci
+      - run: npm install
       - run: npx --no-install expo prebuild --platform ios --no-install
       - run: pod install --project-directory=ios
       - name: Build Release for physical iPhone
