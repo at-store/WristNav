@@ -72,10 +72,10 @@ const notificationTransport = createNotificationTransport((scenario) => {
       } catch {}
     }
   }
-  return Notifications.scheduleNotificationAsync({
+
   return Notifications.scheduleNotificationAsync({
     content: {
-      title: 'WristNav',
+      title: scenario.title || 'WristNav',
       body: scenario.body,
       sound: 'default',
     },
