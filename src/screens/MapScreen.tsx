@@ -47,7 +47,7 @@ function KeepScreenAwake() {
 }
 
 export function MapScreen({ appState, mapVisible, colors, darkMode, notifications, simulation, keepAwake, notificationMode,
-  geoapifyKey, biasAllowed, preferBackground }: {
+  geoapifyKey, biasAllowed, preferBackground, speedLimit = 0 }: {
   appState: string | null;
   mapVisible: boolean;
   colors: Palette;
@@ -59,6 +59,7 @@ export function MapScreen({ appState, mapVisible, colors, darkMode, notification
   geoapifyKey?: string;
   biasAllowed: boolean;
   preferBackground: boolean;
+  speedLimit?: number;
 }) {
   const [liveSession, setLiveSession] = useState(false);
   const [startingBackground, setStartingBackground] = useState<RoutePreview>();
@@ -80,6 +81,7 @@ export function MapScreen({ appState, mapVisible, colors, darkMode, notification
   const [follow, setFollow] = useState(false);
   const mapFix = background.ownsLocation ? background.fix : simulation.enabled && navigating ? foreground.simFix : fix;
   const [now, setClock] = useState(Date.now);
+  const lastSpeedAlert = useRef(0);
   const currentFix = freshMapFix(mapFix, now);
   const readings = navigationReadouts(live.state, currentFix ? mapFix : undefined, now);
   const search = useAddressSearch(mapActive, biasAllowed ? fix?.coordinate : undefined, geoapifyKey);
@@ -143,6 +145,21 @@ export function MapScreen({ appState, mapVisible, colors, darkMode, notification
     const hide = Keyboard.addListener('keyboardWillHide', () => setKeyboardHeight(0));
     return () => { show.remove(); hide.remove(); setKeyboardHeight(0); };
   }, [mapActive]);
+
+  useEffect(() => {
+    const currentSpeed = readings.speed;
+    if (!navigating || speedLimit <= 0 || currentSpeed === undefined || currentSpeed <= speedLimit) return;
+    const t = Date.now();
+    if (t - lastSpeedAlert.current < 20_000) return;
+    lastSpeedAlert.current = t;
+    void notifications.send({
+      id: `speed-${t}`,
+      icon: '',
+      title: `CẢNH BÁO TỐC ĐỘ · ${currentSpeed} km/h`,
+      detail: '',
+      body: `Vượt ngưỡng ${speedLimit} km/h. Hãy giảm tốc độ!`,
+    });
+  }, [navigating, speedLimit, readings.speed, notifications]);
 
   function choose(destination: Destination) {
     if (!isCoordinate(destination.coordinate)) return;
@@ -280,6 +297,24 @@ export function MapScreen({ appState, mapVisible, colors, darkMode, notification
           <Text style={{ color: colors.muted, fontSize: 10 }}>{planner.destination?.source === 'geoapify' ? '© Geoapify · OpenStreetMap' : '© OpenStreetMap'}</Text>
         </Pressable>
       )}
+      {navigating && keyboardHeight === 0 && (
+        <View style={[styles.speedHud, {
+          bottom: visibleSheet + 14,
+          backgroundColor: speedLimit > 0 && (readings.speed ?? 0) > speedLimit ? colors.danger : colors.surface,
+          borderColor: colors.line,
+        }]}>
+          <Text style={[styles.speedValue, {
+            color: speedLimit > 0 && (readings.speed ?? 0) > speedLimit ? '#FFFFFF' : colors.text,
+          }]}>
+            {readings.speed ?? 0}
+          </Text>
+          <Text style={[styles.speedUnit, {
+            color: speedLimit > 0 && (readings.speed ?? 0) > speedLimit ? '#FFFFFF' : colors.muted,
+          }]}>
+            km/h
+          </Text>
+        </View>
+      )}
       {keyboardHeight === 0 && (
         <MapSheet colors={colors} snap={snap} setSnap={setSnap} heights={heights} footer={footer}
           compact={navigating} summary={navigating ? <NavigationStats colors={colors} readings={readings} /> : undefined}
@@ -395,6 +430,12 @@ const styles = StyleSheet.create({
   inline: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   title: { fontSize: type.heading, fontWeight: '800', letterSpacing: -0.4 },
   attribution: { position: 'absolute', left: spacing.md, paddingHorizontal: spacing.sm, paddingVertical: spacing.xs, borderRadius: radius.sm },
+  speedHud: {
+    position: 'absolute', left: 14, minWidth: 68, paddingHorizontal: 12, paddingVertical: 8,
+    borderRadius: 16, borderWidth: 1, alignItems: 'center',
+  },
+  speedValue: { fontSize: 24, fontWeight: '800', fontVariant: ['tabular-nums'], lineHeight: 28 },
+  speedUnit: { fontSize: 11, fontWeight: '700' },
   routeCard: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm, minHeight: 60, borderWidth: 1,
     paddingHorizontal: spacing.md, paddingVertical: spacing.sm, borderRadius: radius.md },
   routeTime: { fontSize: 19, fontWeight: '800', fontVariant: ['tabular-nums'] },
