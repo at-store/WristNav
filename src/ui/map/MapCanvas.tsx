@@ -41,6 +41,7 @@ type Props = {
 export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, destination, route, routes, via, onSelectRoute, onPin,
   onPan, onLocate, mapRef: map, sheetHeight, overlayHeight, reducedMotion, live, progressMeters = 0 }: Props) {
   const framed = useRef<CameraHistory>({ framed: false });
+  const followLive = useRef(true);
   const [height, setHeight] = useState(0);
   const [ready, setReady] = useState(false);
   const [mapBearing, setMapBearing] = useState(0);
@@ -50,11 +51,16 @@ export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, de
   const overlays = useMemo(() => layers ? layers(progressMeters) : routeOverlays(route, routes, live), [layers, progressMeters, route, routes, live]);
 
   useEffect(() => {
+    if (live) followLive.current = true;
+  }, [live]);
+
+  useEffect(() => {
     if (!active || !height || !ready || !map.current) return;
     const target = automaticFrame(framed.current, destination, route, fix?.coordinate);
     const reposition = lastSheet.current !== sheetHeight;
     lastSheet.current = sheetHeight;
-    if (route && (target === 'route' || (reposition && !live))) {
+    if (live) return;
+    if (route && (target === 'route' || reposition)) {
       map.current.fitToCoordinates(routes?.length ? routes.flatMap(framePoints) : framePoints(route), {
         edgePadding: mapInsets(height, overlayHeight, sheetHeight),
         animated: !reducedMotion,
@@ -69,6 +75,19 @@ export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, de
       framed.current.framed = true;
     }
   }, [active, destination, fix, height, ready, route, routes, map, overlayHeight, sheetHeight, live, reducedMotion]);
+
+  useEffect(() => {
+    if (!live || !followLive.current || !active || !ready || !map.current || !fix) return;
+    map.current.animateCamera(
+      {
+        center: fix.coordinate,
+        heading: bearing ?? mapBearing,
+        pitch: 45,
+        altitude: 450,
+      },
+      { duration: reducedMotion ? 0 : 400 },
+    );
+  }, [live, active, ready, map, fix, bearing, mapBearing, reducedMotion]);
 
   return (
     <View style={StyleSheet.absoluteFill}>
@@ -88,7 +107,10 @@ export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, de
             if (read === cameraRead.current && Number.isFinite(heading)) setMapBearing(heading);
           }).catch(() => undefined);
         } : undefined}
-        onPanDrag={onPan}
+        onPanDrag={() => {
+          followLive.current = false;
+          onPan();
+        }}
         onLongPress={onPin ? (event) => onPin(event.nativeEvent.coordinate) : undefined}
       >
         {ready && overlays.map(({ key, coordinates, routeIndex, role }) => {
@@ -122,7 +144,15 @@ export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, de
 
       <View style={[styles.locate, { bottom: sheetHeight + 14 }]}>
         <IconButton label="Vị trí của tôi" icon={LocateFixed} disabled={!fix} colors={colors} onPress={() => {
-          if (fix) map.current?.animateToRegion(detailRegion(fix.coordinate, height, overlayHeight, sheetHeight), reducedMotion ? 0 : 250);
+          if (live && fix) {
+            followLive.current = true;
+            map.current?.animateCamera(
+              { center: fix.coordinate, heading: bearing ?? mapBearing, pitch: 45, altitude: 450 },
+              { duration: reducedMotion ? 0 : 300 },
+            );
+          } else if (fix) {
+            map.current?.animateToRegion(detailRegion(fix.coordinate, height, overlayHeight, sheetHeight), reducedMotion ? 0 : 250);
+          }
           onLocate();
         }} />
       </View>
