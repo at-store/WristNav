@@ -1,4 +1,5 @@
 import * as Notifications from 'expo-notifications';
+import * as Speech from 'expo-speech';
 
 import type { NotificationPermission, NotificationScenario, PermissionState } from '../types/notifications';
 import { createNotificationTransport } from './watchTransport';
@@ -56,6 +57,22 @@ export async function requestNotificationPermission() {
 }
 
 const notificationTransport = createNotificationTransport((scenario) => {
+  if (!scenario.delaySeconds) {
+    const spoken = [scenario.title, scenario.body]
+      .filter((part) => part && part !== 'WristNav')
+      .join('. ')
+      .replace(/[←→↑↺·]/g, ' ')
+      .replace(/\[TEST\]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (spoken) {
+      try {
+        Speech.stop();
+        Speech.speak(spoken, { language: 'vi-VN', rate: 1.0 });
+      } catch {}
+    }
+  }
+  return Notifications.scheduleNotificationAsync({
   return Notifications.scheduleNotificationAsync({
     content: {
       title: 'WristNav',
