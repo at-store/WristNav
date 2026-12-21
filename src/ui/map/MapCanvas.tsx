@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import { LocateFixed } from '../icons';
-import { StyleSheet, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 
 import type { LocationFix } from '../../services/location';
@@ -14,6 +14,12 @@ import { liveRouteOverlays, routeOverlays } from './routeOverlays';
 
 // Overview of Vietnam before obtaining a real device location.
 const initialRegion = { latitude: 16.1, longitude: 106.1, latitudeDelta: 15, longitudeDelta: 12 };
+
+const mapModes = [
+  { type: 'standard', label: 'Mặc định' },
+  { type: 'hybrid', label: 'Vệ tinh' },
+  { type: 'mutedStandard', label: 'Dịu mắt' },
+] as const;
 
 type Props = {
   active: boolean;
@@ -45,10 +51,13 @@ export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, de
   const [height, setHeight] = useState(0);
   const [ready, setReady] = useState(false);
   const [mapBearing, setMapBearing] = useState(0);
+  const [modeIndex, setModeIndex] = useState(0);
+  const [showTraffic, setShowTraffic] = useState(false);
   const cameraRead = useRef(0);
   const lastSheet = useRef<number | undefined>(undefined);
   const layers = useMemo(() => live && route ? liveRouteOverlays(route) : undefined, [live, route]);
   const overlays = useMemo(() => layers ? layers(progressMeters) : routeOverlays(route, routes, live), [layers, progressMeters, route, routes, live]);
+  const currentMode = mapModes[modeIndex];
 
   useEffect(() => {
     if (live) followLive.current = true;
@@ -82,8 +91,8 @@ export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, de
       {
         center: fix.coordinate,
         heading: bearing ?? mapBearing,
-        pitch: 45,
-        altitude: 450,
+        pitch: 60,
+        altitude: 750,
       },
       { duration: reducedMotion ? 0 : 400 },
     );
@@ -94,6 +103,9 @@ export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, de
       <MapView
         ref={map}
         style={StyleSheet.absoluteFill}
+        mapType={currentMode.type}
+        showsBuildings
+        showsTraffic={showTraffic}
         onLayout={(event) => setHeight(event.nativeEvent.layout.height)}
         onMapReady={() => setReady(true)}
         initialRegion={initialRegion}
@@ -142,27 +154,48 @@ export function MapCanvas({ active, colors, darkMode, fix, freshFix, bearing, de
         </Marker>}
       </MapView>
 
-      <View style={[styles.locate, { bottom: sheetHeight + 14 }]}>
-        <IconButton label="Vị trí của tôi" icon={LocateFixed} disabled={!fix} colors={colors} onPress={() => {
-          if (live && fix) {
-            followLive.current = true;
-            map.current?.animateCamera(
-              { center: fix.coordinate, heading: bearing ?? mapBearing, pitch: 45, altitude: 450 },
-              { duration: reducedMotion ? 0 : 300 },
-            );
-          } else if (fix) {
-            map.current?.animateToRegion(detailRegion(fix.coordinate, height, overlayHeight, sheetHeight), reducedMotion ? 0 : 250);
-          }
-          onLocate();
-        }} />
+      <View style={[styles.controls, { bottom: sheetHeight + 14 }]}>
+        <Pressable accessibilityRole="button" onPress={() => setShowTraffic((value) => !value)}
+          style={[styles.pill, {
+            backgroundColor: showTraffic ? colors.accentSoft : colors.surface,
+            borderColor: showTraffic ? colors.accent : colors.line,
+          }]}>
+          <Text style={[styles.pillText, { color: showTraffic ? colors.accent : colors.text }]}>Giao thông</Text>
+        </Pressable>
+        <Pressable accessibilityRole="button" onPress={() => setModeIndex((index) => (index + 1) % mapModes.length)}
+          style={[styles.pill, { backgroundColor: colors.surface, borderColor: colors.line }]}>
+          <Text style={[styles.pillText, { color: colors.text }]}>{currentMode.label}</Text>
+        </Pressable>
+        <View style={styles.locate}>
+          <IconButton label="Vị trí của tôi" icon={LocateFixed} disabled={!fix} colors={colors} onPress={() => {
+            if (live && fix) {
+              followLive.current = true;
+              map.current?.animateCamera(
+                { center: fix.coordinate, heading: bearing ?? mapBearing, pitch: 60, altitude: 750 },
+                { duration: reducedMotion ? 0 : 300 },
+              );
+            } else if (fix) {
+              map.current?.animateToRegion(detailRegion(fix.coordinate, height, overlayHeight, sheetHeight), reducedMotion ? 0 : 250);
+            }
+            onLocate();
+          }} />
+        </View>
       </View>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
+  controls: {
+    position: 'absolute', right: 14, alignItems: 'flex-end', gap: 8,
+  },
+  pill: {
+    paddingHorizontal: 12, paddingVertical: 8, borderRadius: 14, borderWidth: 1,
+    boxShadow: '0 3px 12px rgba(16, 37, 27, 0.18)',
+  },
+  pillText: { fontSize: 12, fontWeight: '700' },
   locate: {
-    position: 'absolute', right: 14, borderRadius: 16,
+    borderRadius: 16,
     boxShadow: '0 3px 12px rgba(16, 37, 27, 0.18)',
   },
 });
